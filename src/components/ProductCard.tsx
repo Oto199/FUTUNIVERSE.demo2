@@ -44,6 +44,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect, lan
               ✨ {lang === 'ka' ? 'ექსკლუზიური არქივი' : 'Exclusive Archive'}
             </span>
           )}
+          {product.originalPrice && product.originalPrice > product.price && (
+            <span className="px-2 py-0.5 text-[9px] font-black bg-black text-white border border-white/35 tracking-widest uppercase shadow-sm">
+              🖤 BLACK FRIDAY
+            </span>
+          )}
           {product.kitType === 'Retro' && (
             <span className="px-2 py-0.5 text-[9px] font-bold bg-amber-500 text-black tracking-widest uppercase">
               RETRO CLASSIC

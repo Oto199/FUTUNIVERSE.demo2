@@ -41,10 +41,6 @@ export const TeamLandingPage: React.FC<TeamLandingPageProps> = ({
 
   const teamPlayers = players.filter(pl => pl.teamSlug === team.slug);
 
-  useEffect(() => {
-    document.title = `${team.nameKa} მაისურები | FUT Universe თბილისი`;
-  }, [team]);
-
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
       {/* Back Link */}

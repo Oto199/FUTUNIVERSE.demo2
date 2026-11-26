@@ -10,7 +10,9 @@ import TrueFocus from '../components/reactbits/TrueFocus';
 import DecryptedText from '../components/reactbits/DecryptedText';
 import ClickSpark from '../components/reactbits/ClickSpark';
 import DriftWall, { DriftWallItem } from '../components/reactbits/DriftWall';
+import FluxLines from '../components/reactbits/FluxLines';
 import { handleImageError, sanitizeImageUrl } from '../lib/imageUtils';
+import { formatDaysAgo } from '../lib/dateUtils';
 import { INITIAL_PRODUCTS } from '../data/initialData';
 
 interface HomePageProps {
@@ -32,14 +34,15 @@ export const HomePage: React.FC<HomePageProps> = ({
 }) => {
   const validProducts = Array.isArray(products) && products.length > 0 ? products : INITIAL_PRODUCTS;
 
-  const backToSchoolProducts = validProducts.filter(p => 
-    p.tags?.some(t => t.toLowerCase().includes('back to school') || t.toLowerCase().includes('sale')) ||
-    (p.originalPrice && p.originalPrice > p.price)
+  const blackFridayProducts = validProducts.filter(p => 
+    p.tags?.some(t => t.toLowerCase().includes('black friday') || t.toLowerCase().includes('sale')) ||
+    (p.originalPrice && p.originalPrice > p.price) ||
+    p.price === 49
   );
   const featuredNicheProducts = validProducts.filter(p => p.isNiche || p.isFeatured).slice(0, 8);
-  const saleStackItems = (backToSchoolProducts.length > 0 ? backToSchoolProducts : validProducts).slice(0, 8);
+  const saleStackItems = (blackFridayProducts.length > 0 ? blackFridayProducts : validProducts).slice(0, 12);
   const saleStackCards = saleStackItems.map((prod) => (
-    <div key={`sale-stack-${prod.id}`} className="relative w-full h-full bg-[#0d091a] border-2 border-amber-500/40 rounded-2xl overflow-hidden group shadow-2xl select-none">
+    <div key={`sale-stack-${prod.id}`} className="relative w-full h-full bg-[#060609] border border-white/25 rounded-2xl overflow-hidden group shadow-2xl select-none">
       <img
         src={sanitizeImageUrl(prod.imageFront)}
         alt={lang === 'ka' ? prod.titleKa : prod.titleEn}
@@ -47,15 +50,15 @@ export const HomePage: React.FC<HomePageProps> = ({
         onError={handleImageError}
         className="w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-500 pointer-events-none"
       />
-      <div className="absolute inset-0 bg-gradient-to-t from-[#0a0614] via-[#0a0614]/40 to-transparent pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/45 to-transparent pointer-events-none" />
 
       {/* Badges */}
       <div className="absolute top-3 left-3 flex items-center space-x-1.5 pointer-events-none">
-        <div className="px-2.5 py-1 bg-amber-500 text-black text-[10px] font-black uppercase tracking-wider rounded shadow-lg flex items-center space-x-1">
-          <span>🎒 SALE</span>
+        <div className="px-2.5 py-1 bg-black border border-white/30 text-white text-[10px] font-black uppercase tracking-wider rounded shadow-lg flex items-center space-x-1">
+          <span>🖤 BLACK FRIDAY</span>
         </div>
         {prod.kitType && (
-          <div className="px-2 py-0.5 bg-black/80 backdrop-blur-sm border border-amber-400/40 text-amber-300 text-[10px] font-mono font-bold rounded">
+          <div className="px-2 py-0.5 bg-black/80 backdrop-blur-sm border border-white/20 text-zinc-200 text-[10px] font-mono font-bold rounded">
             {prod.kitType}
           </div>
         )}
@@ -69,7 +72,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 
       {/* Details */}
       <div className="absolute bottom-4 left-4 right-4 space-y-1.5 text-left">
-        <p className="text-[10px] font-bold text-amber-400 uppercase tracking-wider">
+        <p className="text-[10px] font-bold text-[#00e5ff] uppercase tracking-wider">
           {lang === 'ka' ? prod.nationalTeamKa : prod.nationalTeamEn}
         </p>
         <h3 className="text-base sm:text-lg font-black text-white uppercase tracking-tight line-clamp-1">
@@ -81,7 +84,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 
         <div className="flex items-center justify-between pt-2 border-t border-white/10">
           <div className="flex items-baseline space-x-2">
-            <span className="text-2xl font-black text-amber-400 font-display">{prod.price} ₾</span>
+            <span className="text-2xl font-black text-white font-display">{prod.price} ₾</span>
             {prod.originalPrice && (
               <span className="text-xs text-zinc-400 line-through font-mono">{prod.originalPrice} ₾</span>
             )}
@@ -91,7 +94,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               e.stopPropagation();
               navigate(`/product/${prod.id}`);
             }}
-            className="px-3.5 py-1.5 bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-black text-[11px] font-black uppercase tracking-wider transition rounded-lg flex items-center space-x-1.5 cursor-pointer z-10 shadow-lg shadow-amber-500/20"
+            className="px-3.5 py-1.5 bg-white hover:bg-[#00e5ff] text-black text-[11px] font-black uppercase tracking-wider transition rounded-lg flex items-center space-x-1.5 cursor-pointer z-10 shadow-lg shadow-white/10"
           >
             <span>{lang === 'ka' ? 'შეკვეთა' : 'View / Order'}</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -191,65 +194,77 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
       </div>
 
-      {/* BACK TO SCHOOL SALE 🎒⚽️ BANNER & SHOWCASE */}
+      {/* BLACK FRIDAY 🖤🔥 BANNER & SHOWCASE (NOV 27-30 • EVERYTHING 49 GEL) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1a1005] via-[#0d091a] to-[#05050d] border-2 border-amber-500/40 p-6 sm:p-10 shadow-2xl shadow-amber-500/10">
-          {/* Subtle glowing orb */}
-          <div className="absolute top-0 right-1/4 w-96 h-96 bg-amber-500/10 rounded-full blur-[100px] pointer-events-none" />
-          
+        <div className="relative overflow-hidden rounded-3xl bg-[#050507] border border-white/20 p-6 sm:p-10 shadow-2xl shadow-black/60">
+          {/* FluxLines WebGL Background */}
+          <div className="absolute inset-0 pointer-events-none">
+            <FluxLines
+              colors={['#ffffff', '#e4e4e7', '#00e5ff']}
+              glow={2}
+              rimWidth={0.2}
+              lineWidth={1}
+              flowDirection="down"
+              mouseInteraction
+              clickSwirl
+              transparent
+              opacity={0.75}
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#050507]/85 via-[#050507]/55 to-[#050507]/30" />
+          </div>
+
           <div className="relative z-10">
             {/* Top Showcase: Split into Headline/Info on Left & Interactive 3D Stack on Right */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
               {/* Left Column: Info & Badges */}
               <div className="lg:col-span-7 space-y-5 text-left">
-                <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-black uppercase tracking-wider">
-                  <span>🎒⚽️ BACK TO SCHOOL SALE</span>
+                <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-black/90 border border-white/30 text-white text-xs font-black uppercase tracking-wider shadow-lg">
+                  <span>🖤⚡ BLACK FRIDAY • {lang === 'ka' ? '27–30 ნოემბერი' : 'NOV 27–30'}</span>
                 </div>
                 
                 <h2 className="text-2xl sm:text-4xl lg:text-5xl font-black text-white uppercase tracking-tight leading-tight">
                   {lang === 'ka' 
-                    ? 'ახალი სასწავლო წელი ახალი მაისურით უფრო კარგად იწყება 👕🔥' 
-                    : 'Kick Off the School Year with a Fresh Kit 👕🔥'}
+                    ? 'BLACK FRIDAY — აბსოლუტურად ყველა მაისური 49₾! 🔥' 
+                    : 'BLACK FRIDAY — EVERYTHING IS 49 GEL! 🔥'}
                 </h2>
                 
                 <p className="text-sm sm:text-base text-zinc-300 leading-relaxed">
                   {lang === 'ka'
-                    ? 'განსაკუთრებული მაისურები ფეხბურთის სხვადასხვა ეპოქიდან — ლეგენდებიდან დღევანდელ ვარსკვლავებამდე (რონალდინიო, ზიდანი, მბაპე, ბრუნო, მეინუ, ვირცი, დიაზი).'
-                    : 'Special jerseys from across football eras — from timeless legends to today’s brightest stars (Ronaldinho, Zidane, Mbappé, Bruno, Mainoo, Wirtz, Díaz).'}
+                    ? '27-დან 30 ნოემბრის ჩათვლით, FUT Universe-ში მთელი კოლექცია — Fan Version, Player Version, რეტრო ლეგენდები და საკლუბო მაისურები — ყველაფერი ერთ ფასად, სულ რაღაც 49 ლარად!'
+                    : 'From November 27–30, every single jersey in FUT Universe — Fan Version, Player Version, Retro Legends, and Club kits — is flat-priced at just 49 GEL. No exceptions!'}
                 </p>
 
-                {/* Price Categories Badge Pills */}
+                {/* Price & Date Catch Pills */}
                 <div className="flex flex-wrap items-center gap-3 pt-1">
-                  <div className="flex items-center space-x-2 px-4 py-2 rounded-xl bg-amber-400/10 border border-amber-400/30 text-amber-300 text-xs font-bold">
-                    <span>💛 Fan Version</span>
-                    <span className="text-white font-mono font-black text-sm">— 49₾</span>
+                  <div className="flex items-center space-x-2 px-4 py-2 rounded-xl bg-white/10 border border-white/25 text-zinc-100 text-xs font-bold backdrop-blur-sm">
+                    <span>🖤 {lang === 'ka' ? 'ყველა მაისური (Fan • Player • Retro)' : 'ALL KITS (Fan • Player • Retro)'}</span>
+                    <span className="text-[#00e5ff] font-mono font-black text-base">— 49₾</span>
                   </div>
-                  <div className="flex items-center space-x-2 px-4 py-2 rounded-xl bg-cyan-400/10 border border-cyan-400/30 text-cyan-300 text-xs font-bold">
-                    <span>⭐ Player / Retro</span>
-                    <span className="text-white font-mono font-black text-sm">— 59₾</span>
+                  <div className="flex items-center space-x-2 px-4 py-2 rounded-xl bg-[#00e5ff]/10 border border-[#00e5ff]/40 text-[#00e5ff] text-xs font-bold backdrop-blur-sm">
+                    <span>📅 {lang === 'ka' ? 'მხოლოდ 27–30 ნოემბერს' : 'Nov 27–30 Only'}</span>
                   </div>
                 </div>
 
                 {/* Action buttons */}
                 <div className="flex flex-wrap items-center gap-3 pt-2">
                   <button
-                    onClick={() => navigate('/journal/back-to-school-sale-2026')}
-                    className="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs uppercase tracking-wider transition border border-white/20 flex items-center space-x-2 cursor-pointer"
+                    onClick={() => navigate('/journal/black-friday-sale-2026')}
+                    className="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs uppercase tracking-wider transition border border-white/20 flex items-center space-x-2 cursor-pointer backdrop-blur-sm"
                   >
-                    <BookOpen className="w-4 h-4 text-amber-400" />
-                    <span>{lang === 'ka' ? 'სტატიის წაკითხვა' : 'Read Article'}</span>
+                    <BookOpen className="w-4 h-4 text-[#00e5ff]" />
+                    <span>{lang === 'ka' ? 'აქციის დეტალები' : 'Black Friday Details'}</span>
                   </button>
                   <button
                     onClick={() => navigate('/shop?sale=true')}
-                    className="px-6 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-black font-black text-xs uppercase tracking-widest transition flex items-center space-x-2 shadow-lg shadow-amber-500/20 cursor-pointer"
+                    className="px-6 py-3 rounded-xl bg-white hover:bg-[#00e5ff] text-black font-black text-xs uppercase tracking-widest transition flex items-center space-x-2 shadow-lg shadow-white/10 cursor-pointer"
                   >
-                    <span>{lang === 'ka' ? 'ყველა SALE მაისური' : 'View All Sale Kits'}</span>
+                    <span>{lang === 'ka' ? 'ყველა 49₾ მაისური' : 'Shop All 49 GEL Kits'}</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
               </div>
 
-              {/* Right Column: High-Contrast Interactive Showcase for Back To School */}
+              {/* Right Column: High-Contrast Interactive Showcase for Black Friday */}
               <div className="lg:col-span-5 relative flex flex-col items-center w-full">
                 {/* Mobile version: Ultra-smooth 60fps gesture-based showcase with kit switcher and thumbnail strip */}
                 <div className="w-full block lg:hidden">
@@ -273,12 +288,12 @@ export const HomePage: React.FC<HomePageProps> = ({
                       cards={saleStackCards}
                     />
                   </div>
-                  <p className="text-[11px] text-amber-300/80 mt-3 flex items-center space-x-1.5 font-medium tracking-wide">
-                    <Layers className="w-3.5 h-3.5 text-amber-400" />
+                  <p className="text-[11px] text-zinc-300 mt-3 flex items-center space-x-1.5 font-medium tracking-wide">
+                    <Layers className="w-3.5 h-3.5 text-[#00e5ff]" />
                     <span>
                       {lang === 'ka'
-                        ? 'დააჭირეთ ან გადაფურცლეთ SALE მაისურების დასათვალიერებლად'
-                        : 'Click or swipe card to reveal next SALE kit'}
+                        ? 'დააჭირეთ ან გადაფურცლეთ BLACK FRIDAY (49₾) მაისურების სანახავად'
+                        : 'Click or swipe card to reveal next Black Friday 49 GEL kit'}
                     </span>
                   </p>
                 </div>
@@ -479,7 +494,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   <div className="flex items-center space-x-2 text-[11px] text-zinc-400">
                     <span className="text-[#00e5ff] font-mono">{post.publishDate}</span>
                     <span>•</span>
-                    <span>{post.readTime}</span>
+                    <span>{formatDaysAgo(post.publishDate, lang)}</span>
                   </div>
                   <h3 className="text-sm font-bold text-white group-hover:text-[#00e5ff] transition line-clamp-2">
                     {lang === 'ka' ? post.titleKa : post.titleEn}

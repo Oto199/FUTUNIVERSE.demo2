@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowRight, BookOpen, Clock, Calendar, Sparkles } from 'lucide-react';
 import { BlogPost } from '../types';
 import { sanitizeImageUrl, handleImageError } from '../lib/imageUtils';
+import { formatDaysAgo } from '../lib/dateUtils';
 
 interface JournalPageProps {
   blogPosts: BlogPost[];
@@ -54,7 +55,7 @@ export const JournalPage: React.FC<JournalPageProps> = ({ blogPosts, navigate, l
                 <span>•</span>
                 <span className="flex items-center space-x-1">
                   <Clock className="w-3.5 h-3.5" />
-                  <span>{post.readTime}</span>
+                  <span>{formatDaysAgo(post.publishDate, lang)}</span>
                 </span>
               </div>
 

@@ -97,35 +97,8 @@ export const ProductPage: React.FC<ProductPageProps> = ({
     setTimeout(() => setIsCopied(false), 2000);
   };
 
-  // Structured Schema.org microdata for Google Shopping
-  const schemaOrgProduct = {
-    "@context": "https://schema.org/",
-    "@type": "Product",
-    "name": `${product.playerEn || product.titleEn} #${product.number} ${product.nationalTeamEn} Jersey — 2025/26 Collection`,
-    "image": [product.imageFront, product.imageBack].filter(Boolean),
-    "description": product.descriptionEn,
-    "sku": product.id,
-    "brand": {
-      "@type": "Brand",
-      "name": "FUT Universe Tbilisi"
-    },
-    "offers": {
-      "@type": "Offer",
-      "url": window.location.href,
-      "priceCurrency": "GEL",
-      "price": product.price,
-      "itemCondition": "https://schema.org/NewCondition",
-      "availability": product.inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock"
-    }
-  };
-
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12">
-      {/* Schema.org Script Tag */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaOrgProduct) }}
-      />
 
       {/* Back Link */}
       <div>

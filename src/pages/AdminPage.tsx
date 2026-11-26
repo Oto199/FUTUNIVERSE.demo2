@@ -5,6 +5,7 @@ import { ImageDropzone } from '../components/ImageDropzone';
 import { TOP_CLUBS, TOP_NATIONS } from '../data/teamsList';
 import { subscribeContactMessages, dbDeleteContactMessage } from '../lib/firebase';
 import { optimizeProductImages, FALLBACK_JERSEY_IMAGE, INLINE_SVG_JERSEY } from '../lib/imageUtils';
+import { formatDaysAgo } from '../lib/dateUtils';
 import { INITIAL_PRODUCTS } from '../data/initialData';
 
 interface AdminPageProps {
@@ -235,10 +236,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     excerptEn: '',
     contentKa: '',
     contentEn: '',
-    coverImage: '/back-to-school-poster.jpg',
+    coverImage: '/black-friday-poster.jpg',
     author: 'FUT Universe Team',
     readTime: '3 წუთი',
-    tags: 'World Cup 2026, Sale, 49 GEL, Tbilisi',
+    tags: 'Black Friday, Sale, 49 GEL, Tbilisi',
     relatedPlayerSlugs: 'wirtz, mainoo, zidande'
   });
 
@@ -588,7 +589,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       excerptEn: post.excerptEn || '',
       contentKa: post.contentKa || '',
       contentEn: post.contentEn || '',
-      coverImage: post.coverImage || '/back-to-school-poster.jpg',
+      coverImage: post.coverImage || '/black-friday-poster.jpg',
       author: post.author || 'FUT Universe Team',
       readTime: post.readTime || '3 წუთი',
       tags: Array.isArray(post.tags) ? post.tags.join(', ') : '',
@@ -609,10 +610,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       excerptEn: '',
       contentKa: '',
       contentEn: '',
-      coverImage: '/back-to-school-poster.jpg',
+      coverImage: '/black-friday-poster.jpg',
       author: 'FUT Universe Team',
       readTime: '3 წუთი',
-      tags: 'World Cup 2026, Sale, 49 GEL, Tbilisi',
+      tags: 'Black Friday, Sale, 49 GEL, Tbilisi',
       relatedPlayerSlugs: 'wirtz, mainoo, zidande'
     });
   };
@@ -2196,7 +2197,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                           <div className="flex items-center space-x-2 text-[10px] text-slate-500 font-mono pt-0.5">
                             <span>{post.publishDate}</span>
                             <span>•</span>
-                            <span>{post.readTime}</span>
+                            <span>{formatDaysAgo(post.publishDate, lang)}</span>
                           </div>
                         </div>
                       </div>

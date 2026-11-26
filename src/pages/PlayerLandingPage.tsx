@@ -43,11 +43,6 @@ export const PlayerLandingPage: React.FC<PlayerLandingPageProps> = ({
     p => p.playerSlug === player.slug || p.playerEn.toLowerCase().includes(player.nameEn.toLowerCase())
   );
 
-  // SEO Page Title & Meta Tags
-  useEffect(() => {
-    document.title = `${player.nameKa} (${player.nameEn}) მაისური | FUT Universe თბილისი`;
-  }, [player]);
-
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
       {/* Back Link */}

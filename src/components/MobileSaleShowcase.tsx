@@ -92,8 +92,8 @@ export const MobileSaleShowcase: React.FC<MobileSaleShowcaseProps> = ({
     >
       {/* Top Counter & Quick Controls */}
       <div className="w-full flex items-center justify-between px-2 mb-2 text-xs">
-        <div className="flex items-center space-x-1.5 font-mono text-amber-400 font-bold">
-          <Sparkles className="w-3.5 h-3.5" />
+        <div className="flex items-center space-x-1.5 font-mono text-white font-bold">
+          <Sparkles className="w-3.5 h-3.5 text-[#00e5ff]" />
           <span>
             {String(currentIndex + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
           </span>
@@ -117,7 +117,7 @@ export const MobileSaleShowcase: React.FC<MobileSaleShowcaseProps> = ({
       </div>
 
       {/* Main Interactive Mobile Card (Clean 2D hardware-accelerated swipe) */}
-      <div className="relative w-full aspect-[4/5] rounded-2xl overflow-hidden bg-[#0d091a] border-2 border-amber-500/50 shadow-xl shadow-amber-500/10">
+      <div className="relative w-full aspect-[4/5] rounded-2xl overflow-hidden bg-[#060609] border border-white/25 shadow-xl shadow-black/50">
         <AnimatePresence custom={direction} mode="wait">
           <motion.div
             key={current.id}
@@ -141,16 +141,16 @@ export const MobileSaleShowcase: React.FC<MobileSaleShowcaseProps> = ({
               className="w-full h-full object-cover pointer-events-none"
             />
             {/* Readability Gradient */}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0a0614] via-[#0a0614]/40 to-transparent pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent pointer-events-none" />
 
             {/* Top Badges */}
             <div className="absolute top-3 left-3 flex items-center space-x-1.5 pointer-events-none">
-              <div className="px-2.5 py-1 bg-amber-500 text-black text-[10px] font-black uppercase tracking-wider rounded shadow flex items-center space-x-1">
-                <Tag className="w-3 h-3" />
-                <span>SALE</span>
+              <div className="px-2.5 py-1 bg-black border border-white/30 text-white text-[10px] font-black uppercase tracking-wider rounded shadow flex items-center space-x-1">
+                <Tag className="w-3 h-3 text-[#00e5ff]" />
+                <span>BLACK FRIDAY</span>
               </div>
               {current.kitType && (
-                <div className="px-2 py-0.5 bg-black/80 backdrop-blur-xs border border-amber-400/40 text-amber-300 text-[10px] font-mono font-bold rounded">
+                <div className="px-2 py-0.5 bg-black/80 backdrop-blur-xs border border-[#00e5ff]/40 text-[#00e5ff] text-[10px] font-mono font-bold rounded">
                   {current.kitType}
                 </div>
               )}
@@ -164,7 +164,7 @@ export const MobileSaleShowcase: React.FC<MobileSaleShowcaseProps> = ({
 
             {/* Bottom Details & Direct CTA */}
             <div className="absolute bottom-3 left-3 right-3 space-y-1.5 text-left pointer-events-none">
-              <p className="text-[10px] font-bold text-amber-400 uppercase tracking-wider">
+              <p className="text-[10px] font-bold text-[#00e5ff] uppercase tracking-wider">
                 {lang === 'ka' ? current.nationalTeamKa : current.nationalTeamEn}
               </p>
               <h3 className="text-base font-black text-white uppercase tracking-tight line-clamp-1">
@@ -173,7 +173,7 @@ export const MobileSaleShowcase: React.FC<MobileSaleShowcaseProps> = ({
 
               <div className="flex items-center justify-between pt-1.5 border-t border-white/10 pointer-events-auto">
                 <div className="flex items-baseline space-x-2">
-                  <span className="text-xl font-black text-amber-400 font-display">
+                  <span className="text-xl font-black text-white font-display">
                     {current.price} ₾
                   </span>
                   {current.originalPrice && (
@@ -187,7 +187,7 @@ export const MobileSaleShowcase: React.FC<MobileSaleShowcaseProps> = ({
                     e.stopPropagation();
                     onSelectProduct(current.id);
                   }}
-                  className="px-3.5 py-1.5 bg-gradient-to-r from-amber-500 to-amber-400 text-black text-[11px] font-black uppercase tracking-wider rounded-lg flex items-center space-x-1 shadow-md active:scale-95 transition cursor-pointer"
+                  className="px-3.5 py-1.5 bg-white hover:bg-[#00e5ff] text-black text-[11px] font-black uppercase tracking-wider rounded-lg flex items-center space-x-1 shadow-md active:scale-95 transition cursor-pointer"
                 >
                   <span>{lang === 'ka' ? 'შეკვეთა' : 'View'}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -211,7 +211,7 @@ export const MobileSaleShowcase: React.FC<MobileSaleShowcaseProps> = ({
               }}
               className={`relative shrink-0 rounded-lg overflow-hidden transition-all duration-200 cursor-pointer ${
                 isActive
-                  ? 'w-10 h-10 ring-2 ring-amber-400 scale-105 shadow-md shadow-amber-500/30'
+                  ? 'w-10 h-10 ring-2 ring-[#00e5ff] scale-105 shadow-md shadow-[#00e5ff]/30'
                   : 'w-7 h-7 opacity-50 hover:opacity-80 border border-white/10'
               }`}
               title={lang === 'ka' ? prod.titleKa : prod.titleEn}
@@ -223,7 +223,7 @@ export const MobileSaleShowcase: React.FC<MobileSaleShowcaseProps> = ({
                 onError={handleImageError}
               />
               {isActive && (
-                <div className="absolute inset-0 bg-amber-500/10 pointer-events-none" />
+                <div className="absolute inset-0 bg-[#00e5ff]/10 pointer-events-none" />
               )}
             </button>
           );
@@ -231,11 +231,11 @@ export const MobileSaleShowcase: React.FC<MobileSaleShowcaseProps> = ({
       </div>
 
       {/* Swipe instruction hint */}
-      <p className="text-[11px] text-amber-300/80 mt-1.5 flex items-center justify-center space-x-1.5 font-medium tracking-wide">
+      <p className="text-[11px] text-zinc-300 mt-1.5 flex items-center justify-center space-x-1.5 font-medium tracking-wide">
         <span>
           {lang === 'ka'
-            ? 'გადაფურცლეთ ან შეეხეთ მაისურს'
-            : 'Swipe or tap thumbnails to view sale kits'}
+            ? 'გადაფურცლეთ BLACK FRIDAY (49₾) მაისურების სანახავად'
+            : 'Swipe or tap thumbnails to view Black Friday 49 GEL kits'}
         </span>
       </p>
     </div>

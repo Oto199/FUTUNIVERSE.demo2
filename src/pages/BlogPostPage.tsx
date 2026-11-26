@@ -3,6 +3,7 @@ import { ArrowLeft, Calendar, Clock, MessageCircle, ArrowRight, Share2 } from 'l
 import { BlogPost, PlayerInfo, Product } from '../types';
 import { ProductCard } from '../components/ProductCard';
 import { sanitizeImageUrl, handleImageError } from '../lib/imageUtils';
+import { formatDaysAgo } from '../lib/dateUtils';
 
 interface BlogPostPageProps {
   postSlug: string;
@@ -26,12 +27,6 @@ export const BlogPostPage: React.FC<BlogPostPageProps> = ({
   }, [postSlug]);
 
   const post = blogPosts.find(b => b.slug === postSlug) || blogPosts[0];
-
-  useEffect(() => {
-    if (post) {
-      document.title = `${post.titleKa} | FUT Universe`;
-    }
-  }, [post]);
 
   if (!post) return null;
 
@@ -62,7 +57,7 @@ export const BlogPostPage: React.FC<BlogPostPageProps> = ({
         <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 text-xs text-slate-400 font-mono">
           <span className="text-[#00e5ff] font-bold">{post.publishDate}</span>
           <span>•</span>
-          <span>{post.readTime}</span>
+          <span>{formatDaysAgo(post.publishDate, lang)}</span>
           <span>•</span>
           <span>{post.author}</span>
         </div>

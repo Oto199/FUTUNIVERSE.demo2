@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
+import { SEOHead } from './components/SEOHead';
 import { HomePage } from './pages/HomePage';
 import { ShopPage } from './pages/ShopPage';
 import { ProductPage } from './pages/ProductPage';
@@ -32,6 +33,8 @@ import { optimizeProductImages, FALLBACK_JERSEY_IMAGE, sanitizeImageUrl, isBroke
 export default function App() {
   const [currentPath, setCurrentPath] = useState<string>(window.location.pathname + window.location.search);
   const [lang, setLang] = useState<'ka' | 'en'>('ka');
+  const migratedProductsRef = useRef<Set<string>>(new Set());
+  const migratedBlogRef = useRef<boolean>(false);
 
   // Helper sanitizers for players and teams
   const sanitizePlayers = (incoming: PlayerInfo[]): PlayerInfo[] => {
@@ -46,6 +49,8 @@ export default function App() {
       return {
         ...(initial || {}),
         ...pl,
+        bioEn: (pl.bioEn || '').replace(/in the Back to School Sale/gi, 'for Black Friday (Nov 27–30)'),
+        bioKa: (pl.bioKa || '').replace(/Back to School Sale-ში/gi, 'Black Friday აქციაში (27–30 ნოემბერი)'),
         image: sanitizeImageUrl(img, initial?.image || INLINE_SVG_JERSEY)
       };
     });
@@ -70,12 +75,12 @@ export default function App() {
 
   const [products, setProducts] = useState<Product[]>(() => {
     try {
-      // Clear all legacy caches that might contain old stock photos or broken /uploads/ paths
-      ['fut_products_v1', 'fut_products_v2', 'fut_products_v3', 'fut_products_v4', 'fut_products_v5', 'fut_products_v6', 'fut_products_v7'].forEach(k => {
+      // Clear all legacy caches that might contain old stock photos, broken /uploads/ paths, or legacy Back to School data
+      ['fut_products_v1', 'fut_products_v2', 'fut_products_v3', 'fut_products_v4', 'fut_products_v5', 'fut_products_v6', 'fut_products_v7', 'fut_products_v8'].forEach(k => {
         localStorage.removeItem(k);
       });
 
-      const stored = localStorage.getItem('fut_products_v8');
+      const stored = localStorage.getItem('fut_products_v9');
       if (stored) {
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed) && parsed.length > 0) {
@@ -91,14 +96,14 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem('fut_products_v8', JSON.stringify(products));
+      localStorage.setItem('fut_products_v9', JSON.stringify(products));
     } catch (e) {}
   }, [products]);
 
   const [players, setPlayers] = useState<PlayerInfo[]>(() => {
     try {
-      ['fut_players_v1', 'fut_players_v2', 'fut_players_v3', 'fut_players_v4'].forEach(k => localStorage.removeItem(k));
-      const stored = localStorage.getItem('fut_players_v5');
+      ['fut_players_v1', 'fut_players_v2', 'fut_players_v3', 'fut_players_v4', 'fut_players_v5'].forEach(k => localStorage.removeItem(k));
+      const stored = localStorage.getItem('fut_players_v6');
       if (stored) {
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed) && parsed.length > 0 && !parsed.some((p: PlayerInfo) => isBrokenImageUrl(p?.image))) {
@@ -111,7 +116,7 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem('fut_players_v5', JSON.stringify(players));
+      localStorage.setItem('fut_players_v6', JSON.stringify(players));
     } catch (e) {}
   }, [players]);
 
@@ -137,8 +142,8 @@ export default function App() {
 
   const [blogPosts, setBlogPosts] = useState<BlogPost[]>(() => {
     try {
-      ['fut_blog_posts_v1', 'fut_blog_posts_v2', 'fut_blog_posts_v3', 'fut_blog_posts_v4'].forEach(k => localStorage.removeItem(k));
-      const stored = localStorage.getItem('fut_blog_posts_v5');
+      ['fut_blog_posts_v1', 'fut_blog_posts_v2', 'fut_blog_posts_v3', 'fut_blog_posts_v4', 'fut_blog_posts_v5'].forEach(k => localStorage.removeItem(k));
+      const stored = localStorage.getItem('fut_blog_posts_v6');
       if (stored) {
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed) && parsed.length > 0) {
@@ -154,19 +159,22 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem('fut_blog_posts_v5', JSON.stringify(blogPosts));
+      localStorage.setItem('fut_blog_posts_v6', JSON.stringify(blogPosts));
     } catch (e) {}
   }, [blogPosts]);
 
   // Helper to merge incoming database products: authority is always Firestore/Cloud DB.
   // Deleted products in DB must NEVER be resurrected.
-  const mergeProducts = (incomingFromDb: Product[]): Product[] => {
+  const mergeProducts = (incomingFromDb: Product[], syncToCloud = false): Product[] => {
     if (!Array.isArray(incomingFromDb) || incomingFromDb.length === 0) {
       return INITIAL_PRODUCTS;
     }
 
     const initialMap = new Map<string, Product>();
     INITIAL_PRODUCTS.forEach(p => initialMap.set(p.id, p));
+
+    // Black Friday promotion (Nov 27-30, 2026): Everything priced at 49 GEL
+    const isBlackFridayPromoActive = Date.now() <= new Date('2026-12-01T00:00:00Z').getTime();
 
     return incomingFromDb.map(p => {
       const initial = initialMap.get(p.id);
@@ -192,13 +200,71 @@ export default function App() {
       }
       const sanitizedImages = rawImages.map(img => sanitizeImageUrl(img, bestFront));
 
-      const mergedProd: Product = {
+      let mergedProd: Product = {
         ...(initial || {}),
         ...p,
         imageFront: bestFront,
         imageBack: bestBack,
         images: sanitizedImages
       };
+
+      const hasLegacyBackToSchool =
+        /back\s*to\s*school/i.test(mergedProd.descriptionKa || '') ||
+        /back\s*to\s*school/i.test(mergedProd.descriptionEn || '') ||
+        (mergedProd.tags || []).some(t => /back\s*to\s*school/i.test(t));
+
+      const needsBlackFridayPriceUpdate = isBlackFridayPromoActive && mergedProd.price !== 49;
+
+      if (hasLegacyBackToSchool || needsBlackFridayPriceUpdate) {
+        const regularPrice =
+          mergedProd.originalPrice && mergedProd.originalPrice > 49
+            ? mergedProd.originalPrice
+            : mergedProd.price > 49
+              ? mergedProd.price
+              : initial?.originalPrice || 55;
+
+        const cleanDescKa = (mergedProd.descriptionKa || '')
+          .replace(/\(BACK TO SCHOOL SALE!\)/gi, '(BLACK FRIDAY • 27–30 ნოემბერი!)')
+          .replace(/\(ფასდაკლება!\)/gi, '(BLACK FRIDAY • 27–30 ნოემბერი!)')
+          .replace(/\b(55|59|67|75)₾/g, '49₾');
+
+        const cleanDescEn = (mergedProd.descriptionEn || '')
+          .replace(/\(BACK TO SCHOOL SALE!\)/gi, '(BLACK FRIDAY • Nov 27–30!)')
+          .replace(/\(Sale!\)/gi, '(BLACK FRIDAY • Nov 27–30!)')
+          .replace(/\b(55|59|67|75)\s*GEL/gi, '49 GEL');
+
+        const cleanTags = Array.from(
+          new Set([
+            ...(mergedProd.tags || []).filter(t => !/back\s*to\s*school/i.test(t)),
+            'Black Friday',
+            'Sale'
+          ])
+        );
+
+        mergedProd = {
+          ...mergedProd,
+          price: 49,
+          originalPrice: regularPrice,
+          descriptionKa: cleanDescKa.includes('BLACK FRIDAY')
+            ? cleanDescKa
+            : cleanDescKa.replace(/49₾/, '49₾ (BLACK FRIDAY • 27–30 ნოემბერი!)'),
+          descriptionEn: cleanDescEn.includes('BLACK FRIDAY')
+            ? cleanDescEn
+            : cleanDescEn.replace(/49 GEL/, '49 GEL (BLACK FRIDAY • Nov 27–30!)'),
+          tags: cleanTags
+        };
+
+        if (syncToCloud && !migratedProductsRef.current.has(mergedProd.id)) {
+          migratedProductsRef.current.add(mergedProd.id);
+          dbUpdateProduct(mergedProd.id, {
+            price: mergedProd.price,
+            originalPrice: mergedProd.originalPrice,
+            descriptionKa: mergedProd.descriptionKa,
+            descriptionEn: mergedProd.descriptionEn,
+            tags: mergedProd.tags
+          }).catch(() => {});
+        }
+      }
 
       if (!mergedProd.originalPrice || (mergedProd.price && mergedProd.originalPrice <= mergedProd.price)) {
         delete mergedProd.originalPrice;
@@ -208,28 +274,43 @@ export default function App() {
     });
   };
 
-  const mergeBlogPosts = (incomingFromDb: BlogPost[]): BlogPost[] => {
+  const mergeBlogPosts = (incomingFromDb: BlogPost[], syncToCloud = false): BlogPost[] => {
     const map = new Map<string, BlogPost>();
 
-    // 1. Initial code posts
+    // 1. Initial code posts (already excludes back-to-school-sale-2026 and includes black-friday-sale-2026)
     INITIAL_BLOG_POSTS.forEach(bp => map.set(bp.slug, bp));
 
-    // 2. Overlay Firestore (Cloud Database)
+    let hadLegacyBackToSchool = false;
+
+    // 2. Overlay Firestore (Cloud Database), excluding legacy Back to School post
     if (Array.isArray(incomingFromDb)) {
       incomingFromDb.forEach(bp => {
+        if (bp.slug === 'back-to-school-sale-2026') {
+          hadLegacyBackToSchool = true;
+          return;
+        }
         if (bp.slug) {
           const existing = map.get(bp.slug);
           let cover = bp.coverImage;
-          if (isBrokenImageUrl(cover)) {
-            cover = existing?.coverImage || '/back-to-school-poster.jpg';
+          if (isBrokenImageUrl(cover) || cover === '/back-to-school-poster.jpg') {
+            cover = existing?.coverImage || '/black-friday-poster.jpg';
           }
           map.set(bp.slug, {
             ...(existing || {}),
             ...bp,
-            coverImage: sanitizeImageUrl(cover, existing?.coverImage || '/back-to-school-poster.jpg')
+            coverImage: sanitizeImageUrl(cover, existing?.coverImage || '/black-friday-poster.jpg')
           });
         }
       });
+    }
+
+    if (syncToCloud && hadLegacyBackToSchool && !migratedBlogRef.current) {
+      migratedBlogRef.current = true;
+      dbDeleteBlogPost('back-to-school-sale-2026').catch(() => {});
+      const bfPost = INITIAL_BLOG_POSTS.find(b => b.slug === 'black-friday-sale-2026');
+      if (bfPost) {
+        dbAddBlogPost(bfPost).catch(() => {});
+      }
     }
 
     return Array.from(map.values());
@@ -274,7 +355,7 @@ export default function App() {
     // 2. Real-time Firestore event subscriptions (Cloud authority)
     const unsubProducts = subscribeProducts((data) => {
       if (Array.isArray(data)) {
-        const merged = mergeProducts(data);
+        const merged = mergeProducts(data, true);
         setProducts(merged);
         setCachedData('products', merged);
       }
@@ -298,7 +379,7 @@ export default function App() {
 
     const unsubBlog = subscribeBlogPosts((data) => {
       if (Array.isArray(data)) {
-        const merged = mergeBlogPosts(data);
+        const merged = mergeBlogPosts(data, true);
         setBlogPosts(merged);
         setCachedData('blogPosts', merged);
       }
@@ -501,6 +582,7 @@ export default function App() {
     );
   } else if (pathWithoutQuery === '/shop') {
     const isWc26Only = urlParams.get('wc26') === 'true';
+    const isOnSaleOnly = urlParams.get('sale') === 'true';
     const playerParam = urlParams.get('player') || 'all';
     const teamParam = urlParams.get('team') || 'all';
     pageContent = (
@@ -510,7 +592,7 @@ export default function App() {
         teams={teams}
         navigate={navigate}
         lang={lang}
-        initialFilter={{ isWc26Only, player: playerParam, nationalTeam: teamParam }}
+        initialFilter={{ isWc26Only, isOnSaleOnly, player: playerParam, nationalTeam: teamParam }}
       />
     );
   } else if (pathWithoutQuery.startsWith('/product/')) {
@@ -683,6 +765,14 @@ export default function App() {
 
   return (
     <div className="bg-[#fcfcfd] min-h-screen text-zinc-900 flex flex-col justify-between font-sans selection:bg-[#00e5ff] selection:text-black">
+      <SEOHead
+        currentPath={currentPath}
+        lang={lang}
+        products={products}
+        players={players}
+        teams={teams}
+        blogPosts={blogPosts}
+      />
       <Navbar
         currentPath={pathWithoutQuery}
         navigate={navigate}
