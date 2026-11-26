@@ -600,6 +600,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     setIsAnalyzingAi(true);
     setAiError('');
     try {
+      const safeFront = front.startsWith('data:image/') && front.length > 250000
+        ? await compressImage(front, 800, 0.72)
+        : front;
+      const safeBack = back.startsWith('data:image/') && back.length > 250000
+        ? await compressImage(back, 800, 0.72)
+        : back;
+
       const res = await fetch('/api/ai/analyze-jersey', {
         method: 'POST',
         headers: {
@@ -607,15 +614,28 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           'Authorization': 'Bearer shotarameqeni'
         },
         body: JSON.stringify({
-          frontImage: front,
-          backImage: back,
+          frontImage: safeFront,
+          backImage: safeBack,
           adminSecret: 'shotarameqeni'
         })
       });
 
-      const data = await res.json();
+      const rawText = await res.text();
+      let data: any = null;
+      try {
+        data = rawText ? JSON.parse(rawText) : {};
+      } catch {
+        const looksLikeHtml = rawText.trim().startsWith('<');
+        if (looksLikeHtml) {
+          throw new Error(
+            'AI სერვერმა HTML დააბრუნა JSON-ის ნაცვლად (სერვერი არ პასუხობს ამ მისამართზე ან ფუნქცია ჯერ არ არის ატვირთული).'
+          );
+        }
+        throw new Error(`სერვერის პასუხი არასწორი ფორმატისაა (${res.status}).`);
+      }
+
       if (!res.ok) {
-        throw new Error(data?.error || 'AI ანალიზი ვერ შესრულდა');
+        throw new Error(data?.error || `AI ანალიზი ვერ შესრულდა (${res.status})`);
       }
 
       const detectedTier: PricingTierId =
@@ -1203,8 +1223,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                           onChange={async (e) => {
                             const f = e.target.files?.[0];
                             if (f) {
-                              const url = await readFileAsCompressedDataUrl(f);
-                              setImageFront(url);
+                              try {
+                                setAiError('');
+                                const url = await readFileAsCompressedDataUrl(f);
+                                setImageFront(url);
+                              } catch {
+                                setAiError('წინა ფოტოს წაკითხვა ვერ მოხერხდა.');
+                              }
                             }
                           }}
                         />
@@ -1238,8 +1263,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                           onChange={async (e) => {
                             const f = e.target.files?.[0];
                             if (f) {
-                              const url = await readFileAsCompressedDataUrl(f);
-                              setImageBack(url);
+                              try {
+                                setAiError('');
+                                const url = await readFileAsCompressedDataUrl(f);
+                                setImageBack(url);
+                              } catch {
+                                setAiError('ზურგის ფოტოს წაკითხვა ვერ მოხერხდა.');
+                              }
                             }
                           }}
                         />

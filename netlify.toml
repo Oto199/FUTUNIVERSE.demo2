@@ -1,6 +1,13 @@
 [build]
   publish = "dist"
   command = "npm run build"
+  functions = "netlify/functions"
+
+[[redirects]]
+  from = "/api/ai/analyze-jersey"
+  to = "/.netlify/functions/analyze-jersey"
+  status = 200
+  force = true
 
 [[redirects]]
   from = "/*"
