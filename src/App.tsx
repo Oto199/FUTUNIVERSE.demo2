@@ -411,23 +411,28 @@ export default function App() {
   // Add Product handler (Firestore + API + Local State)
   const handleAddProduct = async (newProdData: Partial<Product>) => {
     try {
+      const playerEnVal = typeof newProdData.playerEn === 'string' ? newProdData.playerEn.trim() : '';
+      const playerKaVal = typeof newProdData.playerKa === 'string' ? newProdData.playerKa.trim() : '';
+      const hasPlayer = Boolean(playerEnVal || playerKaVal);
+      const rawNumber = Number(newProdData.number);
+
       const newProd: Product = {
         id: `prod-${Date.now()}`,
         titleKa: newProdData.titleKa || 'ახალი მაისური',
         titleEn: newProdData.titleEn || 'New Jersey',
-        playerSlug: newProdData.playerSlug || 'custom',
-        playerKa: newProdData.playerKa || 'მოთამაშე',
-        playerEn: newProdData.playerEn || 'Player',
-        number: Number(newProdData.number) || 10,
+        playerSlug: hasPlayer ? (newProdData.playerSlug || playerEnVal.toLowerCase().replace(/\s+/g, '-')) : '',
+        playerKa: playerKaVal,
+        playerEn: playerEnVal,
+        number: hasPlayer && !Number.isNaN(rawNumber) ? rawNumber : 0,
         nationalTeamKa: newProdData.nationalTeamKa || 'საქართველო',
         nationalTeamEn: newProdData.nationalTeamEn || 'Georgia',
         teamSlug: newProdData.teamSlug || 'georgia',
         clubKa: newProdData.clubKa || '',
         clubEn: newProdData.clubEn || '',
         category: newProdData.category || 'Jersey',
-        kitType: newProdData.kitType || 'Home',
-        sizes: newProdData.sizes || ['S', 'M', 'L', 'XL'],
-        price: Number(newProdData.price) || 140,
+        kitType: newProdData.kitType || 'Fan Version',
+        sizes: Array.isArray(newProdData.sizes) && newProdData.sizes.length > 0 ? newProdData.sizes : ['L'],
+        price: Number(newProdData.price) || 55,
         originalPrice: newProdData.originalPrice ? Number(newProdData.originalPrice) : undefined,
         isFeatured: Boolean(newProdData.isFeatured),
         isWc26: Boolean(newProdData.isWc26),

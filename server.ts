@@ -1,8 +1,12 @@
+import 'dotenv/config';
 import express from 'express';
 import path from 'path';
 import fs from 'fs';
 import { createServer as createViteServer } from 'vite';
+import { GoogleGenAI, Type, ThinkingLevel } from '@google/genai';
 import { INITIAL_PRODUCTS, INITIAL_PLAYERS, INITIAL_TEAMS, INITIAL_BLOG_POSTS } from './src/data/initialData.js';
+import { TOP_CLUBS, TOP_NATIONS } from './src/data/teamsList.js';
+import { AI_PRICING_TIERS, PricingTierId } from './src/lib/pricingTiers.js';
 import { Product, PlayerInfo, TeamInfo, BlogPost } from './src/types.js';
 
 async function startServer() {
@@ -220,6 +224,256 @@ async function startServer() {
     }
   });
 
+  // Helper to convert data URL, local /uploads path, or HTTP URL into a Gemini inlineData part
+  const resolveImageToInlinePart = async (src?: string) => {
+    if (!src || typeof src !== 'string' || !src.trim()) return null;
+    const trimmed = src.trim();
+
+    const dataMatch = trimmed.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+    if (dataMatch) {
+      return {
+        inlineData: {
+          mimeType: dataMatch[1],
+          data: dataMatch[2]
+        }
+      };
+    }
+
+    if (trimmed.startsWith('/uploads/')) {
+      const filename = path.basename(trimmed);
+      const filepath = path.join(UPLOADS_DIR, filename);
+      if (fs.existsSync(filepath)) {
+        const ext = path.extname(filename).toLowerCase().replace('.', '');
+        const mimeType = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg';
+        const data = fs.readFileSync(filepath).toString('base64');
+        return { inlineData: { mimeType, data } };
+      }
+    }
+
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      try {
+        const resp = await fetch(trimmed);
+        if (!resp.ok) return null;
+        const contentType = resp.headers.get('content-type') || 'image/jpeg';
+        const buf = Buffer.from(await resp.arrayBuffer());
+        return {
+          inlineData: {
+            mimeType: contentType.split(';')[0],
+            data: buf.toString('base64')
+          }
+        };
+      } catch {
+        return null;
+      }
+    }
+
+    return null;
+  };
+
+  // Admin AI Jersey Photo Analyzer (Front + Back -> Team, Player, 4-Tier Pricing)
+  app.post('/api/ai/analyze-jersey', async (req, res) => {
+    if (!checkAdminAuth(req)) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      return res.status(500).json({
+        error: 'GEMINI_API_KEY is not configured on the server. Please check Settings > Secrets.'
+      });
+    }
+
+    try {
+      const { frontImage, backImage } = req.body || {};
+      const parts: Array<{ inlineData: { mimeType: string; data: string } } | { text: string }> = [];
+
+      const frontPart = await resolveImageToInlinePart(frontImage);
+      const backPart = await resolveImageToInlinePart(backImage);
+
+      if (!frontPart && !backPart) {
+        return res.status(400).json({ error: 'Please upload at least one valid jersey photo (front or back).' });
+      }
+
+      if (frontPart) {
+        parts.push({ text: 'Image 1 (FRONT of the jersey):' });
+        parts.push(frontPart);
+      }
+      if (backPart) {
+        parts.push({ text: 'Image 2 (BACK of the jersey):' });
+        parts.push(backPart);
+      }
+
+      const clubsGuide = TOP_CLUBS.map(c => `${c.nameEn} (${c.nameKa})`).join(', ');
+      const nationsGuide = TOP_NATIONS.map(n => `${n.nameEn} (${n.nameKa})`).join(', ');
+
+      parts.push({
+        text: `Analyze these football jersey photos for our store FUT Universe Tbilisi.
+Identify:
+1. Whether this is a club or national team jersey ('club' or 'nation').
+   Prefer exact canonical English & Georgian names from these lists if it matches:
+   Clubs: ${clubsGuide}
+   Nations: ${nationsGuide}
+   If not in those lists, provide the standard English name and accurate Georgian translation.
+2. Season or year (e.g., "2025/26", "2026", "2006", "1998/99") and kitDesign ('Home', 'Away', 'Third', or 'Goalkeeper').
+3. Back print: Look closely at the back photo.
+   - Set hasPlayerPrint = true ONLY if there is an actual printed player name and/or squad number on the back.
+   - If the back has NO printed player name and NO number (blank back), or if you cannot clearly see a back print, set hasPlayerPrint = false, playerNameEn = "", playerNameKa = "", playerNumber = 0.
+   - Do NOT invent or guess a star player when the back is blank.
+4. Choose STRICTLY ONE pricingTier from these 4 options based on sleeve length (short vs long sleeves) and era/style (Retro classic/vintage vs modern Fan Version):
+   - "fan_short_55": Modern Fan Version with SHORT sleeves (55 GEL)
+   - "fan_long_67": Modern Fan Version with LONG sleeves (67 GEL)
+   - "retro_short_67": Retro / vintage classic jersey with SHORT sleeves (67 GEL)
+   - "retro_long_75": Retro / vintage classic jersey with LONG sleeves (75 GEL)
+   Never suggest any other price or tier outside these 4 options.
+5. Generate clean titles and short 1-sentence descriptions in both Georgian and English:
+   - If hasPlayerPrint is true:
+     titleKa: "<Georgian Player Name> (<English Player Name>) — <Team> <Season/Year> <kitDesign>"
+     titleEn: "<English Player Name> — <Team> <Season/Year> <kitDesign>"
+   - If hasPlayerPrint is false (blank back):
+     titleKa: "<Georgian Team> (<English Team>) — <kitDesign> <Season/Year>"
+     titleEn: "<English Team> — <kitDesign> Kit <Season/Year>"
+6. Provide a short 1-sentence confidenceNote explaining the crest/sponsor/collar/sleeve/print clues observed.`
+      });
+
+      const ai = new GoogleGenAI({
+        apiKey,
+        httpOptions: {
+          headers: {
+            'User-Agent': 'aistudio-build'
+          }
+        }
+      });
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: { parts },
+        config: {
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              teamType: { type: Type.STRING, enum: ['club', 'nation'] },
+              teamNameEn: { type: Type.STRING },
+              teamNameKa: { type: Type.STRING },
+              seasonOrYear: { type: Type.STRING },
+              kitDesign: { type: Type.STRING, enum: ['Home', 'Away', 'Third', 'Goalkeeper'] },
+              hasPlayerPrint: { type: Type.BOOLEAN },
+              playerNameEn: { type: Type.STRING },
+              playerNameKa: { type: Type.STRING },
+              playerNumber: { type: Type.INTEGER },
+              pricingTier: {
+                type: Type.STRING,
+                enum: ['fan_short_55', 'fan_long_67', 'retro_short_67', 'retro_long_75']
+              },
+              titleKa: { type: Type.STRING },
+              titleEn: { type: Type.STRING },
+              descriptionKa: { type: Type.STRING },
+              descriptionEn: { type: Type.STRING },
+              confidenceNote: { type: Type.STRING }
+            },
+            required: [
+              'teamType',
+              'teamNameEn',
+              'teamNameKa',
+              'seasonOrYear',
+              'kitDesign',
+              'hasPlayerPrint',
+              'playerNameEn',
+              'playerNameKa',
+              'playerNumber',
+              'pricingTier',
+              'titleKa',
+              'titleEn',
+              'descriptionKa',
+              'descriptionEn',
+              'confidenceNote'
+            ]
+          }
+        }
+      });
+
+      const rawText = (response.text ?? '{}').trim();
+      const parsed = JSON.parse(rawText);
+
+      // Deterministic 4-tier lookup
+      const tierKey: PricingTierId =
+        parsed.pricingTier && parsed.pricingTier in AI_PRICING_TIERS
+          ? (parsed.pricingTier as PricingTierId)
+          : 'fan_short_55';
+      const tier = AI_PRICING_TIERS[tierKey];
+
+      // Match team against TOP_CLUBS / TOP_NATIONS
+      const teamType: 'club' | 'nation' = parsed.teamType === 'nation' ? 'nation' : 'club';
+      const teamList = teamType === 'nation' ? TOP_NATIONS : TOP_CLUBS;
+      const needle = String(parsed.teamNameEn || '').toLowerCase().trim();
+      const matchedTeam = teamList.find(t =>
+        t.nameEn.toLowerCase() === needle ||
+        t.slug === needle.replace(/\s+/g, '-') ||
+        t.nameEn.toLowerCase().includes(needle) ||
+        needle.includes(t.nameEn.toLowerCase().replace(/\s*(fc|cf|sc|bc|ssc|as|sl|afc)\s*/gi, '').trim())
+      );
+
+      const finalTeamEn = matchedTeam ? matchedTeam.nameEn : (String(parsed.teamNameEn || '').trim() || 'Football Club');
+      const finalTeamKa = matchedTeam ? matchedTeam.nameKa : (String(parsed.teamNameKa || '').trim() || finalTeamEn);
+      const finalTeamSlug = matchedTeam ? matchedTeam.slug : finalTeamEn.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+      // Enforce blank-back rule cleanly
+      const hasPlayer = Boolean(parsed.hasPlayerPrint) && Boolean(String(parsed.playerNameEn || '').trim() || Number(parsed.playerNumber) > 0);
+      const playerNameEn = hasPlayer ? String(parsed.playerNameEn || '').trim() : '';
+      const playerNameKa = hasPlayer ? (String(parsed.playerNameKa || '').trim() || playerNameEn) : '';
+      const playerNumber = hasPlayer ? Math.max(0, Number(parsed.playerNumber) || 0) : 0;
+      const playerSlug = hasPlayer && playerNameEn
+        ? playerNameEn.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+        : '';
+
+      const season = String(parsed.seasonOrYear || '2025/26').trim();
+      const kitDesign = String(parsed.kitDesign || 'Home').trim();
+
+      const titleKa = hasPlayer
+        ? (String(parsed.titleKa || '').trim() || `${playerNameKa} (${playerNameEn}) — ${finalTeamKa} ${season} ${kitDesign}`)
+        : `${finalTeamKa} (${finalTeamEn}) — ${kitDesign} ${season}`;
+
+      const titleEn = hasPlayer
+        ? (String(parsed.titleEn || '').trim() || `${playerNameEn} — ${finalTeamEn} ${season} ${kitDesign}`)
+        : `${finalTeamEn} — ${kitDesign} Kit ${season}`;
+
+      return res.json({
+        teamType,
+        matchedTeamSlug: matchedTeam ? matchedTeam.slug : 'custom',
+        teamSlug: finalTeamSlug,
+        teamNameEn: finalTeamEn,
+        teamNameKa: finalTeamKa,
+        seasonOrYear: season,
+        kitDesign,
+        hasPlayerPrint: hasPlayer,
+        playerNameEn,
+        playerNameKa,
+        playerSlug,
+        playerNumber,
+        pricingTier: tier.id,
+        price: tier.price,
+        kitType: tier.kitType,
+        sleeve: tier.sleeve,
+        titleKa,
+        titleEn,
+        descriptionKa: String(parsed.descriptionKa || '').trim() || `${titleKa} | 💰 ${tier.price}₾ | 📏 L`,
+        descriptionEn: String(parsed.descriptionEn || '').trim() || `${titleEn} | ${tier.price} GEL | Size L`,
+        confidenceNote: String(parsed.confidenceNote || '').trim()
+      });
+    } catch (err: any) {
+      console.error('AI jersey analysis failed:', err);
+      const msg = err?.message || String(err);
+      if (msg.includes('PERMISSION_DENIED') || msg.includes('API_KEY_INVALID') || msg.includes('403') || msg.includes('400')) {
+        return res.status(400).json({ error: 'Gemini API key is invalid or missing. Check Settings > Secrets.' });
+      }
+      if (msg.includes('RESOURCE_EXHAUSTED') || msg.includes('429')) {
+        return res.status(429).json({ error: 'Gemini API quota exceeded. Please try again shortly.' });
+      }
+      return res.status(500).json({ error: `AI analysis error: ${msg}` });
+    }
+  });
+
   // Admin Create Product
   app.post('/api/products', (req, res) => {
     if (!checkAdminAuth(req)) {
@@ -235,23 +489,28 @@ async function startServer() {
       ? req.body.images.map((img: string, idx: number) => saveBase64Image(img, `shirt_detail_${idx + 1}`))
       : [processedFront, processedBack].filter(Boolean);
 
+    const playerEnVal = typeof req.body.playerEn === 'string' ? req.body.playerEn.trim() : '';
+    const playerKaVal = typeof req.body.playerKa === 'string' ? req.body.playerKa.trim() : '';
+    const rawNumber = Number(req.body.number);
+    const hasPlayer = Boolean(playerEnVal || playerKaVal);
+
     const newProd: Product = {
       id: req.body.id || `prod-${Date.now()}`,
       titleKa: req.body.titleKa || 'ახალი მაისური',
       titleEn: req.body.titleEn || 'New Jersey',
-      playerSlug: req.body.playerSlug || 'custom',
-      playerKa: req.body.playerKa || 'მოთამაშე',
-      playerEn: req.body.playerEn || 'Player',
-      number: Number(req.body.number) || 10,
+      playerSlug: hasPlayer ? (req.body.playerSlug || playerEnVal.toLowerCase().replace(/\s+/g, '-')) : '',
+      playerKa: playerKaVal,
+      playerEn: playerEnVal,
+      number: hasPlayer && !Number.isNaN(rawNumber) ? rawNumber : 0,
       nationalTeamKa: req.body.nationalTeamKa || 'საქართველო',
       nationalTeamEn: req.body.nationalTeamEn || 'Georgia',
       teamSlug: req.body.teamSlug || 'georgia',
       clubKa: req.body.clubKa || '',
       clubEn: req.body.clubEn || '',
       category: req.body.category || 'Jersey',
-      kitType: req.body.kitType || 'Home',
-      sizes: req.body.sizes || ['S', 'M', 'L', 'XL'],
-      price: Number(req.body.price) || 140,
+      kitType: req.body.kitType || 'Fan Version',
+      sizes: Array.isArray(req.body.sizes) && req.body.sizes.length > 0 ? req.body.sizes : ['L'],
+      price: Number(req.body.price) || 55,
       originalPrice: req.body.originalPrice ? Number(req.body.originalPrice) : undefined,
       isFeatured: Boolean(req.body.isFeatured),
       isWc26: Boolean(req.body.isWc26),
@@ -263,25 +522,25 @@ async function startServer() {
       descriptionEn: req.body.descriptionEn || 'New addition to FUT Universe library.',
       inStock: true,
       releaseYear: 2026,
-      tags: req.body.tags || ['WC26', 'Jersey']
+      tags: req.body.tags || ['Official', 'Jersey']
     };
 
     products.unshift(newProd);
 
-    // If player slug doesn't exist in players, create a stub player page automatically!
+    // If player slug exists and isn't in players yet, create a stub player page automatically
     if (newProd.playerSlug && !players.some(pl => pl.slug === newProd.playerSlug)) {
       players.push({
         slug: newProd.playerSlug,
-        nameKa: newProd.playerKa,
-        nameEn: newProd.playerEn,
+        nameKa: newProd.playerKa || newProd.playerEn,
+        nameEn: newProd.playerEn || newProd.playerKa,
         teamKa: newProd.nationalTeamKa,
         teamEn: newProd.nationalTeamEn,
         teamSlug: newProd.teamSlug,
         position: 'მოთამაშე',
         number: newProd.number,
-        bioKa: `${newProd.playerKa} — FUT Universe-ის ბიბლიოთეკაში წარმოდგენილი ნიშური მოთამაშე.`,
-        bioEn: `${newProd.playerEn} — Featured player in FUT Universe library.`,
-        wc26Role: 'WC26 ნაკრების წევრი',
+        bioKa: `${newProd.playerKa || newProd.playerEn} — FUT Universe-ის ბიბლიოთეკაში წარმოდგენილი მოთამაშე.`,
+        bioEn: `${newProd.playerEn || newProd.playerKa} — Featured player in FUT Universe library.`,
+        wc26Role: `${newProd.nationalTeamKa} • ${newProd.price}₾`,
         image: newProd.imageFront
       });
     }

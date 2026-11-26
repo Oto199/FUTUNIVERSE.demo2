@@ -84,7 +84,12 @@ export const ProductPage: React.FC<ProductPageProps> = ({
 
   const images = Array.from(new Set([product.imageFront, ...(product.images || []), product.imageBack].filter(Boolean))) as string[];
 
-  const playerObj = players.find(pl => pl.slug === product.playerSlug || pl.nameEn.toLowerCase().includes(product.playerEn.toLowerCase()));
+  const playerObj = (product.playerSlug || product.playerEn.trim())
+    ? players.find(pl =>
+        (product.playerSlug && pl.slug === product.playerSlug) ||
+        (product.playerEn.trim() && pl.nameEn.toLowerCase().includes(product.playerEn.trim().toLowerCase()))
+      )
+    : undefined;
 
   // Related niche players (matching team or niche tag)
   const relatedProducts = products
@@ -168,11 +173,15 @@ export const ProductPage: React.FC<ProductPageProps> = ({
 
             {/* H1 Requirement */}
             <h1 className="text-2xl sm:text-3xl font-extrabold text-white leading-snug">
-              {product.playerKa || product.playerEn} #{product.number} {product.nationalTeamKa} {product.kitType} მაისური
+              {(product.playerKa || product.playerEn)
+                ? `${product.playerKa || product.playerEn}${product.number > 0 ? ` #${product.number}` : ''} ${product.nationalTeamKa} ${product.kitType} მაისური`
+                : product.titleKa}
             </h1>
 
             <p className="text-xs text-slate-400 font-mono">
-              Title (EN): {product.playerEn} #{product.number} {product.nationalTeamEn} {product.kitType} Jersey
+              Title (EN): {(product.playerEn || product.playerKa)
+                ? `${product.playerEn || product.playerKa}${product.number > 0 ? ` #${product.number}` : ''} ${product.nationalTeamEn} ${product.kitType} Jersey`
+                : product.titleEn}
             </p>
           </div>
 

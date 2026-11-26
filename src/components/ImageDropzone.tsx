@@ -102,7 +102,7 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
             onChange(compressedDataUrl);
             triggerSuccess();
 
-            // Seamlessly persist to permanent server storage (/public/uploads)
+            // Backup copy to server gallery without overwriting the self-contained WebP data URL
             fetch('/api/upload', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
@@ -110,16 +110,7 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
                 image: compressedDataUrl,
                 name: file.name
               })
-            })
-              .then(res => res.json())
-              .then(data => {
-                if (data?.url) {
-                  onChange(data.url);
-                }
-              })
-              .catch(err => {
-                console.warn('Background server upload fallback to data URL:', err);
-              });
+            }).catch(() => {});
           } else {
             // Fallback to raw string
             const raw = event.target?.result as string;
@@ -130,10 +121,7 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ image: raw, name: file.name })
-              })
-                .then(r => r.json())
-                .then(d => { if (d?.url) onChange(d.url); })
-                .catch(() => {});
+              }).catch(() => {});
             }
           }
         } catch (err) {

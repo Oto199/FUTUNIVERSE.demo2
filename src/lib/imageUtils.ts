@@ -150,13 +150,11 @@ export async function optimizeProductImages<T extends Record<string, any>>(produ
   const result = { ...product } as any;
 
   if (result.imageFront && typeof result.imageFront === 'string') {
-    const compressed = await compressImage(result.imageFront, 700, 0.72);
-    result.imageFront = await uploadImageToServer(compressed, 'shirt_front');
+    result.imageFront = await compressImage(result.imageFront, 700, 0.72);
   }
 
   if (result.imageBack && typeof result.imageBack === 'string') {
-    const compressed = await compressImage(result.imageBack, 700, 0.72);
-    result.imageBack = await uploadImageToServer(compressed, 'shirt_back');
+    result.imageBack = await compressImage(result.imageBack, 700, 0.72);
   }
 
   if (Array.isArray(result.images)) {
@@ -165,8 +163,7 @@ export async function optimizeProductImages<T extends Record<string, any>>(produ
       const imgStr = result.images[i];
       if (typeof imgStr === 'string' && imgStr.trim()) {
         const compressed = await compressImage(imgStr, 700, 0.72);
-        const uploaded = await uploadImageToServer(compressed, `shirt_detail_${i + 1}`);
-        finalImages.push(uploaded);
+        finalImages.push(compressed);
       }
     }
     result.images = Array.from(new Set(finalImages));

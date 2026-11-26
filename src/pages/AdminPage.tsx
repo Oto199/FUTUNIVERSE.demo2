@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Trash2, Edit3, Lock, ShieldCheck, Sparkles, Check, RefreshCw, FileText, Upload, Image as ImageIcon, MessageCircle, Instagram, ArrowRight, Zap, Copy, ExternalLink, Eye, X, Tag, Percent, TrendingDown } from 'lucide-react';
+import { Plus, Trash2, Edit3, Lock, ShieldCheck, Sparkles, Check, RefreshCw, FileText, Upload, Image as ImageIcon, MessageCircle, Instagram, ArrowRight, Zap, Copy, ExternalLink, Eye, X, Tag, Percent, TrendingDown, Wand2, ArrowLeftRight, Loader2, AlertCircle } from 'lucide-react';
 import { Product, Size, Category, KitType, BlogPost } from '../types';
 import { ImageDropzone } from '../components/ImageDropzone';
 import { TOP_CLUBS, TOP_NATIONS } from '../data/teamsList';
 import { subscribeContactMessages, dbDeleteContactMessage } from '../lib/firebase';
-import { optimizeProductImages, FALLBACK_JERSEY_IMAGE, INLINE_SVG_JERSEY } from '../lib/imageUtils';
+import { optimizeProductImages, compressImage, FALLBACK_JERSEY_IMAGE, INLINE_SVG_JERSEY } from '../lib/imageUtils';
+import { AI_PRICING_TIERS, AI_PRICING_TIER_LIST, BLACK_FRIDAY_PRICE, PricingTierId } from '../lib/pricingTiers';
 import { formatDaysAgo } from '../lib/dateUtils';
 import { INITIAL_PRODUCTS } from '../data/initialData';
 
@@ -197,27 +198,40 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   const [customTeamEn, setCustomTeamEn] = useState<string>('');
 
   // 5 Gallery photo slots
-  const [imageFront, setImageFront] = useState<string>(FALLBACK_JERSEY_IMAGE);
+  const [imageFront, setImageFront] = useState<string>('');
   const [imageBack, setImageBack] = useState<string>('');
   const [imageDetail1, setImageDetail1] = useState<string>('');
   const [imageDetail2, setImageDetail2] = useState<string>('');
   const [imageDetail3, setImageDetail3] = useState<string>('');
 
-  // New/Edit product form state
+  // AI Photo Auto-Fill & 4-Tier Pricing State
+  const [aiPricingTier, setAiPricingTier] = useState<PricingTierId>('fan_short_55');
+  const [isBlackFridayPrice, setIsBlackFridayPrice] = useState<boolean>(false);
+  const [isAnalyzingAi, setIsAnalyzingAi] = useState<boolean>(false);
+  const [aiError, setAiError] = useState<string>('');
+  const [aiSummary, setAiSummary] = useState<{
+    team: string;
+    player: string;
+    tierLabel: string;
+    note: string;
+  } | null>(null);
+  const [isDualDragging, setIsDualDragging] = useState<boolean>(false);
+
+  // New/Edit product form state (L size default!)
   const [newProd, setNewProd] = useState({
     titleKa: '',
     titleEn: '',
     playerSlug: '',
     playerKa: '',
     playerEn: '',
-    number: 10,
+    number: 0,
     nationalTeamKa: 'რეალ მადრიდი',
     nationalTeamEn: 'Real Madrid',
     teamSlug: 'real-madrid',
     category: 'Jersey' as Category,
-    kitType: 'Home' as KitType,
-    sizes: ['S', 'M', 'L', 'XL'] as Size[],
-    price: 140,
+    kitType: 'Fan Version' as KitType,
+    sizes: ['L'] as Size[],
+    price: 55,
     originalPrice: undefined as number | undefined,
     isFeatured: false,
     isWc26: true,
@@ -477,14 +491,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       playerSlug: p.playerSlug || '',
       playerKa: p.playerKa || '',
       playerEn: p.playerEn || '',
-      number: p.number || 10,
+      number: p.number ?? 0,
       nationalTeamKa: p.nationalTeamKa || '',
       nationalTeamEn: p.nationalTeamEn || '',
       teamSlug: p.teamSlug || '',
       category: p.category || 'Jersey',
-      kitType: p.kitType || 'Home',
-      sizes: p.sizes && p.sizes.length > 0 ? p.sizes : ['S', 'M', 'L', 'XL'],
-      price: p.price || 140,
+      kitType: p.kitType || 'Fan Version',
+      sizes: p.sizes && p.sizes.length > 0 ? p.sizes : ['L'],
+      price: p.price || 55,
       originalPrice: p.originalPrice && p.originalPrice > (p.price || 0) ? p.originalPrice : undefined,
       isFeatured: Boolean(p.isFeatured),
       isWc26: Boolean(p.isWc26),
@@ -492,6 +506,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       descriptionKa: p.descriptionKa || '',
       descriptionEn: p.descriptionEn || ''
     });
+    setIsBlackFridayPrice(p.price === BLACK_FRIDAY_PRICE && Boolean(p.originalPrice && p.originalPrice > BLACK_FRIDAY_PRICE));
+    setAiSummary(null);
+    setAiError('');
     window.scrollTo({ top: 150, behavior: 'smooth' });
   };
 
@@ -501,25 +518,29 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     setSelectedTeamSlug('real-madrid');
     setCustomTeamKa('');
     setCustomTeamEn('');
-    setImageFront(FALLBACK_JERSEY_IMAGE);
+    setImageFront('');
     setImageBack('');
     setImageDetail1('');
     setImageDetail2('');
     setImageDetail3('');
+    setAiPricingTier('fan_short_55');
+    setIsBlackFridayPrice(false);
+    setAiSummary(null);
+    setAiError('');
     setNewProd({
       titleKa: '',
       titleEn: '',
       playerSlug: '',
       playerKa: '',
       playerEn: '',
-      number: 10,
+      number: 0,
       nationalTeamKa: 'რეალ მადრიდი',
       nationalTeamEn: 'Real Madrid',
       teamSlug: 'real-madrid',
       category: 'Jersey',
-      kitType: 'Home',
-      sizes: ['S', 'M', 'L', 'XL'],
-      price: 140,
+      kitType: 'Fan Version',
+      sizes: ['L'],
+      price: 55,
       originalPrice: undefined,
       isFeatured: false,
       isWc26: true,
@@ -527,6 +548,164 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       descriptionKa: '',
       descriptionEn: ''
     });
+  };
+
+  const applyPricingTier = (tierId: PricingTierId, bfActive: boolean) => {
+    const tier = AI_PRICING_TIERS[tierId];
+    setAiPricingTier(tierId);
+    setNewProd(prev => ({
+      ...prev,
+      kitType: tier.kitType,
+      price: bfActive ? BLACK_FRIDAY_PRICE : tier.price,
+      originalPrice: bfActive ? tier.price : undefined
+    }));
+  };
+
+  const handleToggleBlackFriday = () => {
+    const nextBf = !isBlackFridayPrice;
+    setIsBlackFridayPrice(nextBf);
+    const tier = AI_PRICING_TIERS[aiPricingTier];
+    setNewProd(prev => ({
+      ...prev,
+      price: nextBf ? BLACK_FRIDAY_PRICE : tier.price,
+      originalPrice: nextBf ? tier.price : undefined
+    }));
+  };
+
+  const readFileAsCompressedDataUrl = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const raw = reader.result as string;
+          const compressed = await compressImage(raw, 960, 0.78);
+          resolve(compressed);
+        } catch (err) {
+          reject(err);
+        }
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const handleAnalyzeWithAi = async (frontOverride?: string, backOverride?: string) => {
+    const front = frontOverride ?? imageFront;
+    const back = backOverride ?? imageBack;
+    if (!front && !back) {
+      setAiError('გთხოვთ ატვირთოთ მინიმუმ ერთი ფოტო (წინა ან ზურგი).');
+      return;
+    }
+
+    setIsAnalyzingAi(true);
+    setAiError('');
+    try {
+      const res = await fetch('/api/ai/analyze-jersey', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer shotarameqeni'
+        },
+        body: JSON.stringify({
+          frontImage: front,
+          backImage: back,
+          adminSecret: 'shotarameqeni'
+        })
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error || 'AI ანალიზი ვერ შესრულდა');
+      }
+
+      const detectedTier: PricingTierId =
+        data.pricingTier && data.pricingTier in AI_PRICING_TIERS
+          ? (data.pricingTier as PricingTierId)
+          : 'fan_short_55';
+      const tier = AI_PRICING_TIERS[detectedTier];
+
+      setTeamCategory(data.teamType === 'nation' ? 'nation' : 'club');
+      if (data.matchedTeamSlug && data.matchedTeamSlug !== 'custom') {
+        setSelectedTeamSlug(data.matchedTeamSlug);
+        setCustomTeamKa('');
+        setCustomTeamEn('');
+      } else {
+        setSelectedTeamSlug('custom');
+        setCustomTeamKa(data.teamNameKa || '');
+        setCustomTeamEn(data.teamNameEn || '');
+      }
+
+      setAiPricingTier(detectedTier);
+
+      setNewProd(prev => ({
+        ...prev,
+        titleKa: data.titleKa || prev.titleKa,
+        titleEn: data.titleEn || prev.titleEn,
+        playerKa: data.hasPlayerPrint ? (data.playerNameKa || '') : '',
+        playerEn: data.hasPlayerPrint ? (data.playerNameEn || '') : '',
+        playerSlug: data.hasPlayerPrint ? (data.playerSlug || '') : '',
+        number: data.hasPlayerPrint ? Number(data.playerNumber || 0) : 0,
+        nationalTeamKa: data.teamNameKa || prev.nationalTeamKa,
+        nationalTeamEn: data.teamNameEn || prev.nationalTeamEn,
+        teamSlug: data.teamSlug || prev.teamSlug,
+        kitType: tier.kitType,
+        sizes: prev.sizes && prev.sizes.length > 0 ? prev.sizes : ['L'],
+        price: isBlackFridayPrice ? BLACK_FRIDAY_PRICE : tier.price,
+        originalPrice: isBlackFridayPrice ? tier.price : undefined,
+        descriptionKa: data.descriptionKa || prev.descriptionKa,
+        descriptionEn: data.descriptionEn || prev.descriptionEn
+      }));
+
+      setAiSummary({
+        team: `${data.teamNameKa} (${data.teamNameEn})`,
+        player: data.hasPlayerPrint
+          ? `${data.playerNameEn}${data.playerNumber > 0 ? ` #${data.playerNumber}` : ''}`
+          : 'ზურგი სუფთაა (კლუბი + წელი)',
+        tierLabel: tier.labelKa,
+        note: data.confidenceNote || ''
+      });
+
+      setStatusMessage('✨ AI-მ მაისური ამოიცნო და ფორმა შეავსო! შეამოწმეთ ზომა (L ნაგულისხმევია) და შეინახეთ.');
+      setTimeout(() => setStatusMessage(''), 4500);
+    } catch (err: any) {
+      setAiError(err?.message || 'AI ანალიზის შეცდომა');
+    } finally {
+      setIsAnalyzingAi(false);
+    }
+  };
+
+  const handleAiDualFiles = async (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0) return;
+    const files = Array.from(fileList).filter(f => f.type.startsWith('image/'));
+    if (files.length === 0) {
+      setAiError('გთხოვთ აირჩიოთ სურათის ფაილები (JPG, PNG, WEBP).');
+      return;
+    }
+
+    setAiError('');
+    try {
+      const compressedFront = await readFileAsCompressedDataUrl(files[0]);
+      setImageFront(compressedFront);
+
+      let compressedBack = imageBack;
+      if (files[1]) {
+        compressedBack = await readFileAsCompressedDataUrl(files[1]);
+        setImageBack(compressedBack);
+      }
+
+      if (files.length >= 2 || compressedBack) {
+        await handleAnalyzeWithAi(compressedFront, compressedBack);
+      }
+    } catch {
+      setAiError('ფოტოების წაკითხვა ვერ მოხერხდა.');
+    }
+  };
+
+  const handleSwapFrontBack = () => {
+    const prevFront = imageFront;
+    const prevBack = imageBack;
+    setImageFront(prevBack);
+    setImageBack(prevFront);
   };
 
   const handleCreateOrUpdateProduct = async (e: React.FormEvent) => {
@@ -542,10 +721,18 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         teamSlug = teamEn.toLowerCase().replace(/\s+/g, '-');
       }
 
+      const trimmedPlayerEn = newProd.playerEn.trim();
+      const trimmedPlayerKa = newProd.playerKa.trim();
+      const hasPlayer = Boolean(trimmedPlayerEn || trimmedPlayerKa);
       const allImages = Array.from(new Set([imageFront, imageBack, imageDetail1, imageDetail2, imageDetail3].filter(Boolean)));
 
       const rawProdData: Partial<Product> = {
         ...newProd,
+        playerKa: trimmedPlayerKa,
+        playerEn: trimmedPlayerEn,
+        playerSlug: hasPlayer ? (newProd.playerSlug || trimmedPlayerEn.toLowerCase().replace(/\s+/g, '-')) : '',
+        number: hasPlayer ? Number(newProd.number || 0) : 0,
+        sizes: newProd.sizes && newProd.sizes.length > 0 ? newProd.sizes : ['L'],
         teamCategory,
         nationalTeamKa: teamKa,
         nationalTeamEn: teamEn,
@@ -553,7 +740,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         imageFront: imageFront || FALLBACK_JERSEY_IMAGE,
         imageBack: imageBack || undefined,
         images: allImages,
-        playerSlug: newProd.playerSlug || newProd.playerEn.toLowerCase().replace(/\s+/g, '-'),
         tags: ['Official', teamCategory === 'club' ? 'Club Jersey' : 'National Jersey', teamEn],
         originalPrice: (newProd.originalPrice && Number(newProd.originalPrice) > Number(newProd.price)) ? Number(newProd.originalPrice) : undefined
       };
@@ -931,38 +1117,229 @@ export const AdminPage: React.FC<AdminPageProps> = ({
             </div>
 
             <form onSubmit={handleCreateOrUpdateProduct} className="space-y-3 text-xs">
-              <div className="space-y-1">
-                <label className="font-mono text-slate-400">სათაური (ქართულად):</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="მაგ: ფლორიან ვირცი (Florian Wirtz) — Player Version"
-                  value={newProd.titleKa}
-                  onChange={(e) => setNewProd({ ...newProd, titleKa: e.target.value })}
-                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#00e5ff]"
-                />
+              {/* AI TWO-PHOTO AUTO-FILL PANEL */}
+              <div className="p-4 rounded-2xl bg-gradient-to-br from-[#0d142b] via-[#0b0f22] to-[#080a16] border border-[#00e5ff]/40 space-y-3 shadow-lg">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center space-x-2">
+                    <div className="p-1.5 rounded-lg bg-[#00e5ff]/15 text-[#00e5ff] border border-[#00e5ff]/30">
+                      <Wand2 className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h3 className="text-xs font-black text-white uppercase tracking-wide">
+                        ✨ AI ფოტო ამოცნობა (2 ფოტო)
+                      </h3>
+                      <p className="text-[10px] text-slate-400 font-mono">
+                        ჩააგდეთ წინა და ზურგის ფოტოები — AI შეავსებს კლუბს, მოთამაშეს და ფასს
+                      </p>
+                    </div>
+                  </div>
+                  {(imageFront || imageBack) && (
+                    <button
+                      type="button"
+                      onClick={handleSwapFrontBack}
+                      className="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-bold flex items-center space-x-1 transition shrink-0"
+                      title="წინა და უკანა ფოტოების გაცვლა"
+                    >
+                      <ArrowLeftRight className="w-3 h-3 text-[#00e5ff]" />
+                      <span>გაცვლა</span>
+                    </button>
+                  )}
+                </div>
+
+                {/* Multi-select 2-photo Dropzone */}
+                <label
+                  onDragOver={(e) => { e.preventDefault(); setIsDualDragging(true); }}
+                  onDragLeave={(e) => { e.preventDefault(); setIsDualDragging(false); }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setIsDualDragging(false);
+                    handleAiDualFiles(e.dataTransfer.files);
+                  }}
+                  className={`block rounded-xl border-2 border-dashed p-3 text-center cursor-pointer transition ${
+                    isDualDragging
+                      ? 'border-[#00e5ff] bg-[#00e5ff]/10 scale-[1.01]'
+                      : 'border-slate-700 bg-slate-950/70 hover:border-[#00e5ff]/60'
+                  }`}
+                >
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="hidden"
+                    onChange={(e) => handleAiDualFiles(e.target.files)}
+                  />
+                  <div className="flex items-center justify-center space-x-2 text-slate-200 font-bold text-[11px]">
+                    <Upload className="w-4 h-4 text-[#00e5ff]" />
+                    <span>აირჩიეთ ან ჩააგდეთ 2 ფოტო ერთად (წინა + ზურგი)</span>
+                  </div>
+                  <p className="text-[10px] text-slate-500 font-mono mt-0.5">
+                    1-ლი ფოტო = წინა ხედი • მე-2 ფოტო = ზურგი (ავტომატურად იწყებს AI ანალიზს)
+                  </p>
+                </label>
+
+                {/* Front + Back mini previews / slots inside AI card */}
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="p-2 rounded-xl bg-slate-950/90 border border-slate-800 space-y-1.5">
+                    <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
+                      <span>1. წინა (Front)</span>
+                      {imageFront && (
+                        <button
+                          type="button"
+                          onClick={() => setImageFront('')}
+                          className="text-red-400 hover:underline"
+                        >
+                          წაშლა
+                        </button>
+                      )}
+                    </div>
+                    {imageFront ? (
+                      <img src={imageFront} alt="Front" className="w-full h-24 object-cover rounded-lg border border-slate-800" />
+                    ) : (
+                      <label className="h-24 rounded-lg border border-dashed border-slate-800 hover:border-[#00e5ff]/50 flex flex-col items-center justify-center text-[10px] text-slate-500 cursor-pointer">
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const f = e.target.files?.[0];
+                            if (f) {
+                              const url = await readFileAsCompressedDataUrl(f);
+                              setImageFront(url);
+                            }
+                          }}
+                        />
+                        <ImageIcon className="w-4 h-4 mb-1 text-slate-500" />
+                        <span>წინა ფოტო</span>
+                      </label>
+                    )}
+                  </div>
+
+                  <div className="p-2 rounded-xl bg-slate-950/90 border border-slate-800 space-y-1.5">
+                    <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
+                      <span>2. ზურგი (Back)</span>
+                      {imageBack && (
+                        <button
+                          type="button"
+                          onClick={() => setImageBack('')}
+                          className="text-red-400 hover:underline"
+                        >
+                          წაშლა
+                        </button>
+                      )}
+                    </div>
+                    {imageBack ? (
+                      <img src={imageBack} alt="Back" className="w-full h-24 object-cover rounded-lg border border-slate-800" />
+                    ) : (
+                      <label className="h-24 rounded-lg border border-dashed border-slate-800 hover:border-[#00e5ff]/50 flex flex-col items-center justify-center text-[10px] text-slate-500 cursor-pointer">
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const f = e.target.files?.[0];
+                            if (f) {
+                              const url = await readFileAsCompressedDataUrl(f);
+                              setImageBack(url);
+                            }
+                          }}
+                        />
+                        <ImageIcon className="w-4 h-4 mb-1 text-slate-500" />
+                        <span>ზურგის ფოტო</span>
+                      </label>
+                    )}
+                  </div>
+                </div>
+
+                {/* Analyze Button */}
+                <button
+                  type="button"
+                  disabled={isAnalyzingAi || (!imageFront && !imageBack)}
+                  onClick={() => handleAnalyzeWithAi()}
+                  className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#00e5ff] to-cyan-400 hover:from-cyan-300 hover:to-[#00e5ff] disabled:opacity-40 disabled:cursor-not-allowed text-black font-black text-xs uppercase tracking-wider flex items-center justify-center space-x-2 transition shadow-lg shadow-cyan-500/20 cursor-pointer"
+                >
+                  {isAnalyzingAi ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>AI აანალიზებს მაისურს...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-4 h-4" />
+                      <span>✨ AI ანალიზი და ავტო-შევსება</span>
+                    </>
+                  )}
+                </button>
+
+                {aiError && (
+                  <div className="p-2.5 rounded-xl bg-red-950/60 border border-red-500/40 text-red-300 text-[11px] flex items-start space-x-2">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-400" />
+                    <span>{aiError}</span>
+                  </div>
+                )}
+
+                {aiSummary && (
+                  <div className="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/40 space-y-1 text-[11px]">
+                    <div className="font-black text-emerald-400 flex items-center space-x-1.5">
+                      <Check className="w-3.5 h-3.5" />
+                      <span>ამოცნობილია: {aiSummary.team}</span>
+                    </div>
+                    <div className="text-slate-200 font-mono text-[10px]">
+                      • მოთამაშე: <strong>{aiSummary.player}</strong>
+                    </div>
+                    <div className="text-slate-200 font-mono text-[10px]">
+                      • კატეგორია: <strong className="text-[#00e5ff]">{aiSummary.tierLabel}</strong>
+                    </div>
+                    {aiSummary.note && (
+                      <div className="text-slate-400 text-[10px] italic pt-0.5">
+                        {aiSummary.note}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <label className="font-mono text-slate-400">სათაური (ქართულად):</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="მაგ: ფლორიან ვირცი — Germany 2026"
+                    value={newProd.titleKa}
+                    onChange={(e) => setNewProd({ ...newProd, titleKa: e.target.value })}
+                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#00e5ff]"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-mono text-slate-400">Title (English):</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. FC Barcelona — Home Kit 2025/26"
+                    value={newProd.titleEn}
+                    onChange={(e) => setNewProd({ ...newProd, titleEn: e.target.value })}
+                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#00e5ff]"
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="font-mono text-slate-400">მოთამაშე (ქართ):</label>
+                  <label className="font-mono text-slate-400">მოთამაშე (ქართ • არასავალდებულო):</label>
                   <input
                     type="text"
-                    required
-                    placeholder="ფლორიან ვირცი"
+                    placeholder="ცარიელი თუ ზურგი სუფთაა"
                     value={newProd.playerKa}
                     onChange={(e) => setNewProd({ ...newProd, playerKa: e.target.value })}
                     className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white"
                   />
                 </div>
                 <div>
-                  <label className="font-mono text-slate-400">Player Name (EN):</label>
+                  <label className="font-mono text-slate-400">Player Name (EN • Optional):</label>
                   <input
                     type="text"
-                    required
-                    placeholder="Florian Wirtz"
+                    placeholder="Blank if no back print"
                     value={newProd.playerEn}
-                    onChange={(e) => setNewProd({ ...newProd, playerEn: e.target.value, playerSlug: e.target.value.toLowerCase().replace(/\s+/g, '-') })}
+                    onChange={(e) => setNewProd({ ...newProd, playerEn: e.target.value, playerSlug: e.target.value.trim().toLowerCase().replace(/\s+/g, '-') })}
                     className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white"
                   />
                 </div>
@@ -973,6 +1350,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   <label className="font-mono text-slate-400">ნომერი (Number):</label>
                   <input
                     type="number"
+                    min={0}
                     value={newProd.number}
                     onChange={(e) => setNewProd({ ...newProd, number: Number(e.target.value) })}
                     className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white"
@@ -985,13 +1363,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                     onChange={(e) => setNewProd({ ...newProd, kitType: e.target.value as any })}
                     className="w-full bg-slate-900 border border-slate-800 rounded-xl px-2 py-2 text-white"
                   >
+                    <option value="Fan Version">Fan Version</option>
+                    <option value="Retro">Retro</option>
                     <option value="Home">Home</option>
                     <option value="Away">Away</option>
                     <option value="Third">Third</option>
                     <option value="Goalkeeper">Goalkeeper</option>
-                    <option value="Retro">Retro</option>
                     <option value="Player Version">Player Version</option>
-                    <option value="Fan Version">Fan Version</option>
                   </select>
                 </div>
               </div>
@@ -1011,7 +1389,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                         <span className="text-[10px] text-[#00e5ff] font-mono font-normal">(Pricing & Discounts)</span>
                       </h4>
                       <p className="text-[10px] text-slate-400 font-mono">
-                        მიუთითეთ საბოლოო გასაყიდი ფასი და (სურვილისამებრ) ძველი ფასი ფასდაკლების გამოსაჩენად
+                        4 სტანდარტული ტარიფი (55₾ • 67₾ • 75₾) + Black Friday (49₾) გადამრთველი
                       </p>
                     </div>
                   </div>
@@ -1022,6 +1400,50 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                       <span>-{Math.round(((newProd.originalPrice - newProd.price) / newProd.originalPrice) * 100)}%</span>
                     </span>
                   )}
+                </div>
+
+                {/* 4 Strict AI Pricing Tiers + Black Friday Toggle */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-mono text-slate-400 font-bold uppercase">
+                      4 ფიქსირებული ტარიფი (AI Pricing Tiers):
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleToggleBlackFriday}
+                      className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider border transition flex items-center space-x-1.5 cursor-pointer ${
+                        isBlackFridayPrice
+                          ? 'bg-white text-black border-white shadow-md shadow-white/10'
+                          : 'bg-black text-slate-300 border-slate-700 hover:border-white/40'
+                      }`}
+                    >
+                      <span>🖤 Black Friday (49₾)</span>
+                      <span className="font-mono">{isBlackFridayPrice ? 'ON' : 'OFF'}</span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {AI_PRICING_TIER_LIST.map((tier) => {
+                      const active = aiPricingTier === tier.id;
+                      return (
+                        <button
+                          key={tier.id}
+                          type="button"
+                          onClick={() => applyPricingTier(tier.id, isBlackFridayPrice)}
+                          className={`px-2.5 py-2 rounded-xl text-[11px] font-bold border text-left transition cursor-pointer ${
+                            active
+                              ? 'bg-[#00e5ff] text-black border-[#00e5ff] font-black shadow-md shadow-cyan-500/20'
+                              : 'bg-slate-950 text-slate-300 border-slate-800 hover:border-slate-600'
+                          }`}
+                        >
+                          <div className="font-mono text-[11px]">{tier.shortLabelKa}</div>
+                          <div className={`text-[9px] ${active ? 'text-black/75' : 'text-slate-500'}`}>
+                            {tier.labelEn}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 {/* Price Inputs Grid */}
@@ -1036,7 +1458,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                         type="number"
                         required
                         min={1}
-                        placeholder="49"
+                        placeholder="55"
                         value={newProd.price || ''}
                         onChange={(e) => setNewProd({ ...newProd, price: Number(e.target.value) })}
                         className="w-full bg-slate-950 border border-cyan-500/50 focus:border-[#00e5ff] rounded-xl px-3 py-2 text-white font-extrabold text-sm outline-none"
@@ -1057,7 +1479,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                       {newProd.originalPrice ? (
                         <button
                           type="button"
-                          onClick={() => setNewProd({ ...newProd, originalPrice: undefined })}
+                          onClick={() => {
+                            setIsBlackFridayPrice(false);
+                            setNewProd({ ...newProd, originalPrice: undefined });
+                          }}
                           className="text-[10px] text-red-400 hover:underline font-mono"
                         >
                           გაუქმება
@@ -1069,7 +1494,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                     <div className="relative">
                       <input
                         type="number"
-                        placeholder="მაგ: 140"
+                        placeholder="მაგ: 67"
                         value={newProd.originalPrice || ''}
                         onChange={(e) => {
                           const val = e.target.value ? Number(e.target.value) : undefined;
@@ -1092,17 +1517,21 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   </label>
 
                   <div className="flex flex-wrap gap-1.5">
-                    {/* WC26 49 GEL Special Preset */}
+                    {/* Black Friday 49 GEL Preset */}
                     <button
                       type="button"
                       onClick={() => {
-                        const orig = newProd.originalPrice && newProd.originalPrice > 49 ? newProd.originalPrice : 140;
-                        setNewProd({ ...newProd, price: 49, originalPrice: orig });
+                        const tier = AI_PRICING_TIERS[aiPricingTier];
+                        const orig = newProd.originalPrice && newProd.originalPrice > BLACK_FRIDAY_PRICE
+                          ? newProd.originalPrice
+                          : (newProd.price > BLACK_FRIDAY_PRICE ? newProd.price : tier.price);
+                        setIsBlackFridayPrice(true);
+                        setNewProd({ ...newProd, price: BLACK_FRIDAY_PRICE, originalPrice: orig });
                       }}
-                      className="px-2.5 py-1.5 rounded-lg bg-cyan-950/80 text-cyan-300 border border-cyan-500/40 hover:bg-cyan-900 text-xs font-extrabold transition flex items-center space-x-1"
+                      className="px-2.5 py-1.5 rounded-lg bg-black text-white border border-white/30 hover:border-[#00e5ff] text-xs font-extrabold transition flex items-center space-x-1"
                     >
                       <Zap className="w-3 h-3 text-[#00e5ff]" />
-                      <span>49 ₾ World Cup აქცია</span>
+                      <span>49 ₾ Black Friday</span>
                     </button>
 
                     {/* Percentage Presets */}
@@ -1114,8 +1543,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                           onClick={() => {
                             const basePrice = newProd.originalPrice && newProd.originalPrice > newProd.price 
                               ? newProd.originalPrice 
-                              : (newProd.price || 140);
+                              : (newProd.price || 67);
                             const calculatedSale = Math.round(basePrice * (1 - pct / 100));
+                            setIsBlackFridayPrice(false);
                             setNewProd({
                               ...newProd,
                               originalPrice: basePrice,
@@ -1133,7 +1563,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                     {newProd.originalPrice && (
                       <button
                         type="button"
-                        onClick={() => setNewProd({ ...newProd, originalPrice: undefined })}
+                        onClick={() => {
+                          setIsBlackFridayPrice(false);
+                          setNewProd({ ...newProd, originalPrice: undefined });
+                        }}
                         className="px-2.5 py-1.5 rounded-lg bg-red-950/60 hover:bg-red-900 text-red-300 border border-red-900/50 text-xs font-bold transition font-mono"
                       >
                         ❌ ფასდაკლების გაუქმება
