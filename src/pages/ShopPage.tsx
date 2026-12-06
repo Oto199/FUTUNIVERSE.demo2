@@ -18,6 +18,7 @@ import {
   ShieldCheck,
   ArrowRight
 } from 'lucide-react';
+import { promoLabel } from '../lib/promo';
 import { Product, PlayerInfo, TeamInfo, FilterState, Size, Category, KitType } from '../types';
 import { ProductCard } from '../components/ProductCard';
 import { TOP_CLUBS, TOP_NATIONS } from '../data/teamsList';
@@ -502,7 +503,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
                 }`}
               >
                 <Percent className="w-3.5 h-3.5 text-[#00e5ff]" />
-                <span>{lang === 'ka' ? '🖤 Black Friday' : '🖤 Black Friday'}</span>
+                <span>{promoLabel(lang)}</span>
               </button>
 
               <button
@@ -616,7 +617,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
                   }`}
                 >
                   <Percent className="w-3 h-3 text-[#00e5ff]" />
-                  <span>{lang === 'ka' ? '🖤 Black Friday' : '🖤 Black Friday'}</span>
+                  <span>{promoLabel(lang)}</span>
                 </button>
 
                 <button
@@ -680,7 +681,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
               <span className="text-xs text-slate-500 font-mono">{lang === 'ka' ? 'აქტიური ფილტრები:' : 'Active:'}</span>
               {filterState.isOnSaleOnly && (
                 <span className="px-2.5 py-1 rounded-full bg-white/10 text-xs text-white border border-white/30 flex items-center space-x-1 font-bold">
-                  <span>{lang === 'ka' ? '🖤 Black Friday' : '🖤 Black Friday'}</span>
+                  <span>{promoLabel(lang)}</span>
                   <button onClick={() => setFilterState(p => ({ ...p, isOnSaleOnly: false }))}><X className="w-3 h-3" /></button>
                 </span>
               )}

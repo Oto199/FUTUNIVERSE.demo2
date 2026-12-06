@@ -14,6 +14,7 @@ import FluxLines from '../components/reactbits/FluxLines';
 import { handleImageError, sanitizeImageUrl } from '../lib/imageUtils';
 import { formatDaysAgo } from '../lib/dateUtils';
 import { INITIAL_PRODUCTS } from '../data/initialData';
+import { isBlackFridayActive } from '../lib/promo';
 
 interface HomePageProps {
   products: Product[];
@@ -33,6 +34,7 @@ export const HomePage: React.FC<HomePageProps> = ({
   lang
 }) => {
   const validProducts = Array.isArray(products) && products.length > 0 ? products : INITIAL_PRODUCTS;
+  const showBlackFriday = isBlackFridayActive();
 
   const blackFridayProducts = validProducts.filter(p => 
     p.tags?.some(t => t.toLowerCase().includes('black friday') || t.toLowerCase().includes('sale')) ||
@@ -194,7 +196,8 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
       </div>
 
-      {/* BLACK FRIDAY 🖤🔥 BANNER & SHOWCASE (NOV 27-30 • EVERYTHING 49 GEL) */}
+      {/* BLACK FRIDAY 🖤🔥 BANNER & SHOWCASE (NOV 27-30 • EVERYTHING 49 GEL) — hidden automatically after Nov 30 */}
+      {showBlackFriday && (
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="relative overflow-hidden rounded-3xl bg-[#050507] border border-white/20 p-6 sm:p-10 shadow-2xl shadow-black/60">
           {/* FluxLines WebGL Background */}
@@ -302,6 +305,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
         </div>
       </section>
+      )}
 
       {/* LIBRARY PHILOSOPHY SECTION - ULTRA SLEEK BENTO GRID */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
