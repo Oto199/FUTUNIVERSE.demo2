@@ -53,6 +53,7 @@ try {
 }
 
 export const db = dbInstance;
+export const firebaseApp = app;
 
 /**
  * Validate connection to Firestore as recommended by Firebase guidelines

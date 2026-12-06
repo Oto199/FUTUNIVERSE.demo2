@@ -261,16 +261,7 @@ export default function App() {
           tags: cleanTags
         };
 
-        if (syncToCloud && !migratedProductsRef.current.has(mergedProd.id)) {
-          migratedProductsRef.current.add(mergedProd.id);
-          dbUpdateProduct(mergedProd.id, {
-            price: mergedProd.price,
-            originalPrice: mergedProd.originalPrice,
-            descriptionKa: mergedProd.descriptionKa,
-            descriptionEn: mergedProd.descriptionEn,
-            tags: mergedProd.tags
-          }).catch(() => {});
-        }
+        // (Visitors' browsers no longer write promo prices back to the database: only the admin can write.)
       }
 
       if (!mergedProd.originalPrice || (mergedProd.price && mergedProd.originalPrice <= mergedProd.price)) {
@@ -312,14 +303,8 @@ export default function App() {
       });
     }
 
-    if (syncToCloud && hadLegacyBackToSchool && !migratedBlogRef.current) {
-      migratedBlogRef.current = true;
-      dbDeleteBlogPost('back-to-school-sale-2026').catch(() => {});
-      const bfPost = INITIAL_BLOG_POSTS.find(b => b.slug === 'black-friday-sale-2026');
-      if (bfPost) {
-        dbAddBlogPost(bfPost).catch(() => {});
-      }
-    }
+    // The legacy Back to School post is hidden above; visitors' browsers no longer edit the database.
+    void hadLegacyBackToSchool;
 
     return Array.from(map.values());
   };
@@ -464,21 +449,6 @@ export default function App() {
       // Save to Firestore (Real-time Cloud Database)
       await dbAddProduct(optimizedProd);
 
-      // Also notify local Express server and persist images to server disk
-      try {
-        const apiRes = await fetch('/api/products', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer shotarameqeni' },
-          body: JSON.stringify({ ...optimizedProd, adminSecret: 'shotarameqeni' })
-        });
-        if (apiRes.ok) {
-          const persistedProd = await apiRes.json();
-          setProducts(prev => prev.map(p => p.id === optimizedProd.id ? persistedProd : p));
-        }
-      } catch (e) {
-        console.warn('Server sync error on add:', e);
-      }
-
     } catch (e) {
       console.error('Failed to add product:', e);
     }
@@ -489,10 +459,6 @@ export default function App() {
     try {
       setProducts(prev => prev.filter(p => p.id !== productId));
       await dbDeleteProduct(productId);
-      fetch(`/api/products/${productId}`, {
-        method: 'DELETE',
-        headers: { 'Authorization': 'Bearer shotarameqeni', 'x-admin-secret': 'shotarameqeni' }
-      }).catch(() => {});
     } catch (e) {
       console.error('Failed to delete product:', e);
     }
@@ -504,19 +470,6 @@ export default function App() {
       const optimizedData = await optimizeProductImages(updatedData);
       setProducts(prev => prev.map(p => p.id === productId ? { ...p, ...optimizedData } as Product : p));
       await dbUpdateProduct(productId, optimizedData);
-      try {
-        const apiRes = await fetch(`/api/products/${productId}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer shotarameqeni' },
-          body: JSON.stringify({ ...optimizedData, adminSecret: 'shotarameqeni' })
-        });
-        if (apiRes.ok) {
-          const persistedProd = await apiRes.json();
-          setProducts(prev => prev.map(p => p.id === productId ? persistedProd : p));
-        }
-      } catch (e) {
-        console.warn('Server sync error on update:', e);
-      }
     } catch (e) {
       console.error('Failed to update product:', e);
     }
@@ -546,11 +499,6 @@ export default function App() {
       // Optimistic update
       setBlogPosts(prev => [newPost, ...prev.filter(b => b.slug !== newPost.slug)]);
 
-      fetch('/api/blog', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...newPost, adminSecret: 'shotarameqeni' })
-      }).catch(() => {});
     } catch (e) {
       console.error('Failed to add blog post:', e);
     }
