@@ -5,6 +5,7 @@ import fs from 'fs';
 import { createServer as createViteServer } from 'vite';
 import { INITIAL_PRODUCTS, INITIAL_PLAYERS, INITIAL_TEAMS, INITIAL_BLOG_POSTS } from './src/data/initialData.js';
 import { analyzeJerseyPhotos } from './server/analyzeJersey.js';
+import { verifyAdminToken } from './server/verifyAdmin.js';
 import { Product, PlayerInfo, TeamInfo, BlogPost } from './src/types.js';
 
 async function startServer() {
@@ -173,12 +174,14 @@ async function startServer() {
     res.json({ product: prod, related });
   });
 
+  // Local dev server only (not used on Netlify). No built-in password any more:
+  // set ADMIN_SECRET in .env to use these legacy file-based endpoints.
   const checkAdminAuth = (req: express.Request): boolean => {
+    const secret = process.env.ADMIN_SECRET;
+    if (!secret) return false;
     const authHeader = req.headers.authorization;
     const adminSecret = req.body?.adminSecret || req.headers['x-admin-secret'];
-    const valid = ['shotarameqeni', 'fut2026'];
-    return (authHeader ? valid.some(v => authHeader === `Bearer ${v}`) : false) || 
-           (adminSecret ? valid.includes(adminSecret as string) : false);
+    return authHeader === `Bearer ${secret}` || adminSecret === secret;
   };
 
   // Image Upload API (Accepts Base64 JSON and saves permanent file on disk)
@@ -224,7 +227,8 @@ async function startServer() {
 
   // Admin AI Jersey Photo Analyzer (Front + Back -> Team, Player, 4-Tier Pricing)
   app.post('/api/ai/analyze-jersey', async (req, res) => {
-    if (!checkAdminAuth(req)) {
+    // Same check as the Netlify function: a signed-in admin's Google token
+    if (!(await verifyAdminToken(req.headers.authorization))) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
@@ -495,8 +499,9 @@ async function startServer() {
   // Admin auth
   app.post('/api/admin/login', (req, res) => {
     const { password } = req.body;
-    if (password === 'shotarameqeni') {
-      return res.json({ success: true, token: 'shotarameqeni' });
+    const secret = process.env.ADMIN_SECRET;
+    if (secret && password === secret) {
+      return res.json({ success: true, token: secret });
     }
     return res.status(401).json({ success: false, message: 'არასწორი პაროლი' });
   });
