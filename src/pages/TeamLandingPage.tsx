@@ -43,6 +43,8 @@ export const TeamLandingPage: React.FC<TeamLandingPageProps> = ({
   );
 
   const teamPlayers = players.filter(pl => pl.teamSlug === team.slug);
+  // Clubs (Real Madrid, Man United, ...) are not in the national teams list
+  const isClub = !teams.some(t => t.slug === teamSlug);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
@@ -70,7 +72,7 @@ export const TeamLandingPage: React.FC<TeamLandingPageProps> = ({
           </h1>
 
           <p className="text-xs font-mono text-slate-400">
-            SEO Title: {team.nameEn} National Team Kits & Jerseys | FUT Universe
+            {team.nameEn} {isClub ? 'club' : 'national team'} jerseys · Tbilisi
           </p>
 
           <p className="text-slate-300 text-sm leading-relaxed">
@@ -104,7 +106,7 @@ export const TeamLandingPage: React.FC<TeamLandingPageProps> = ({
       {teamPlayers.length > 0 && (
         <div className="p-6 rounded-2xl bg-[#12122b] border border-slate-800 space-y-3">
           <h3 className="text-xs font-mono font-bold text-[#00e5ff] uppercase tracking-wider">
-            {team.nameKa}-ს ნაკრების მოთამაშეების გვერდები
+            {team.nameKa} — მოთამაშეების გვერდები
           </h3>
           <div className="flex flex-wrap gap-2">
             {teamPlayers.map((pl) => (
@@ -149,7 +151,7 @@ export const TeamLandingPage: React.FC<TeamLandingPageProps> = ({
         ) : (
           <div className="p-12 text-center rounded-3xl bg-slate-900/50 border border-slate-800 space-y-3">
             <p className="text-sm text-slate-300 font-semibold">
-              {team.nameKa}-ს ნაკრების მაისურების მიღება იგეგმება!
+              {team.nameKa} — ახალი მაისურების მიღება იგეგმება!
             </p>
             <p className="text-xs text-slate-500">
               დაგვიკავშირდით Instagram-ზე ან Messenger-ში წინასწარი შეკვეთისთვის.
