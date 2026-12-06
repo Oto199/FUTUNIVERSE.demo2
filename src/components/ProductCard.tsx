@@ -3,6 +3,7 @@ import { ShoppingCart, Eye, Sparkles, MessageCircle, ArrowRight, Instagram } fro
 import { Product, Size } from '../types';
 import ClickSpark from './reactbits/ClickSpark';
 import { handleImageError, sanitizeImageUrl } from '../lib/imageUtils';
+import { isBlackFridayActive } from '../lib/promo';
 
 interface ProductCardProps {
   product: Product;
@@ -46,7 +47,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect, lan
           )}
           {product.originalPrice && product.originalPrice > product.price && (
             <span className="px-2 py-0.5 text-[9px] font-black bg-black text-white border border-white/35 tracking-widest uppercase shadow-sm">
-              🖤 BLACK FRIDAY
+              {isBlackFridayActive() ? '🖤 BLACK FRIDAY' : (lang === 'ka' ? 'ფასდაკლება' : 'SALE')}
             </span>
           )}
           {product.kitType === 'Retro' && (

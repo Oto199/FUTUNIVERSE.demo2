@@ -28,6 +28,10 @@ import {
   dbDeleteBlogPost
 } from './lib/firebase';
 import { getCachedData, setCachedData } from './lib/storageCache';
+import { endExpiredPromo, isBlackFridayActive, stripExpiredPromoText } from './lib/promo';
+
+// Built-in catalog with expired promo prices already restored to regular prices
+const DEFAULT_PRODUCTS: Product[] = INITIAL_PRODUCTS.map(p => endExpiredPromo(p));
 import { optimizeProductImages, FALLBACK_JERSEY_IMAGE, sanitizeImageUrl, isBrokenImageUrl, INLINE_SVG_JERSEY } from './lib/imageUtils';
 
 export default function App() {
@@ -38,7 +42,7 @@ export default function App() {
 
   // Helper sanitizers for players and teams
   const sanitizePlayers = (incoming: PlayerInfo[]): PlayerInfo[] => {
-    if (!Array.isArray(incoming) || incoming.length === 0) return INITIAL_PLAYERS;
+    if (!Array.isArray(incoming) || incoming.length === 0) return sanitizePlayers(INITIAL_PLAYERS);
     const initialMap = new Map<string, PlayerInfo>(INITIAL_PLAYERS.map(p => [p.slug, p]));
     return incoming.map(pl => {
       const initial = initialMap.get(pl.slug);
@@ -49,8 +53,9 @@ export default function App() {
       return {
         ...(initial || {}),
         ...pl,
-        bioEn: (pl.bioEn || '').replace(/in the Back to School Sale/gi, 'for Black Friday (Nov 27–30)'),
-        bioKa: (pl.bioKa || '').replace(/Back to School Sale-ში/gi, 'Black Friday აქციაში (27–30 ნოემბერი)'),
+        bioEn: stripExpiredPromoText((pl.bioEn || '').replace(/in the Back to School Sale/gi, 'for Black Friday (Nov 27–30)')),
+        bioKa: stripExpiredPromoText((pl.bioKa || '').replace(/Back to School Sale-ში/gi, 'Black Friday აქციაში (27–30 ნოემბერი)')),
+        wc26Role: stripExpiredPromoText(pl.wc26Role),
         image: sanitizeImageUrl(img, initial?.image || INLINE_SVG_JERSEY)
       };
     });
@@ -86,12 +91,12 @@ export default function App() {
         if (Array.isArray(parsed) && parsed.length > 0) {
           const hasInvalid = parsed.some((p: Product) => isBrokenImageUrl(p?.imageFront));
           if (!hasInvalid) {
-            return parsed;
+            return parsed.map((p: Product) => endExpiredPromo(p));
           }
         }
       }
     } catch (e) {}
-    return INITIAL_PRODUCTS;
+    return DEFAULT_PRODUCTS;
   });
 
   useEffect(() => {
@@ -111,7 +116,7 @@ export default function App() {
         }
       }
     } catch (e) {}
-    return INITIAL_PLAYERS;
+    return sanitizePlayers(INITIAL_PLAYERS);
   });
 
   useEffect(() => {
@@ -167,14 +172,14 @@ export default function App() {
   // Deleted products in DB must NEVER be resurrected.
   const mergeProducts = (incomingFromDb: Product[], syncToCloud = false): Product[] => {
     if (!Array.isArray(incomingFromDb) || incomingFromDb.length === 0) {
-      return INITIAL_PRODUCTS;
+      return DEFAULT_PRODUCTS;
     }
 
     const initialMap = new Map<string, Product>();
     INITIAL_PRODUCTS.forEach(p => initialMap.set(p.id, p));
 
     // Black Friday promotion (Nov 27-30, 2026): Everything priced at 49 GEL
-    const isBlackFridayPromoActive = Date.now() <= new Date('2026-12-01T00:00:00Z').getTime();
+    const isBlackFridayPromoActive = isBlackFridayActive();
 
     return incomingFromDb.map(p => {
       const initial = initialMap.get(p.id);
@@ -270,7 +275,8 @@ export default function App() {
         delete mergedProd.originalPrice;
       }
 
-      return mergedProd;
+      // After the promo ends, show regular prices even if the database still holds 49 GEL
+      return endExpiredPromo(mergedProd);
     });
   };
 
