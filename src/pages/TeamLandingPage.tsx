@@ -3,6 +3,7 @@ import { ArrowLeft, MessageCircle, ShieldCheck, ArrowRight, Instagram } from 'lu
 import { TeamInfo, Product, PlayerInfo } from '../types';
 import { ProductCard } from '../components/ProductCard';
 import { INLINE_SVG_JERSEY } from '../lib/imageUtils';
+import { teamDisplayName } from '../lib/collections';
 
 interface TeamLandingPageProps {
   teamSlug: string;
@@ -25,13 +26,15 @@ export const TeamLandingPage: React.FC<TeamLandingPageProps> = ({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [teamSlug]);
 
+  // Clubs (Real Madrid, Man United, ...) have no entry in the teams list: name them from their jerseys
+  const clubName = teamDisplayName(teamSlug, teams, products);
   const team = teams.find(t => t.slug === teamSlug) || {
     slug: teamSlug,
-    nameKa: teamSlug.charAt(0).toUpperCase() + teamSlug.slice(1),
-    nameEn: teamSlug.charAt(0).toUpperCase() + teamSlug.slice(1),
+    nameKa: clubName.ka,
+    nameEn: clubName.en,
     flagEmoji: '⚽',
-    descriptionKa: `${teamSlug}-ს ოფიციალური ახალი და საკლუბო მაისურები FUT Universe-ის თბილისის ბიბლიოთეკაში.`,
-    descriptionEn: `Official ${teamSlug} kits in FUT Universe Tbilisi.`,
+    descriptionKa: `${clubName.ka}-ს საფეხბურთო მაისურები თბილისში — ახალი და რეტრო ფორმები FUT Universe-ში.`,
+    descriptionEn: `${clubName.en} football jerseys in Tbilisi — new and retro kits at FUT Universe.`,
     heroImage: INLINE_SVG_JERSEY
   };
 

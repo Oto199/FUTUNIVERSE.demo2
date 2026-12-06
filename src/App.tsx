@@ -11,6 +11,8 @@ import { JournalPage } from './pages/JournalPage';
 import { BlogPostPage } from './pages/BlogPostPage';
 import { AboutPage } from './pages/AboutPage';
 import { ContactPage } from './pages/ContactPage';
+import { CollectionPage } from './pages/CollectionPage';
+import { findCollection } from './lib/collections';
 import { AdminPage } from './pages/AdminPage';
 
 import { INITIAL_PRODUCTS, INITIAL_PLAYERS, INITIAL_TEAMS, INITIAL_BLOG_POSTS } from './data/initialData';
@@ -636,6 +638,17 @@ export default function App() {
         teams={teams}
         products={products}
         players={players}
+        navigate={navigate}
+        lang={lang}
+      />
+    );
+  } else if (pathWithoutQuery.startsWith('/collection/') && findCollection(pathWithoutQuery.replace('/collection/', ''))) {
+    pageContent = (
+      <CollectionPage
+        collection={findCollection(pathWithoutQuery.replace('/collection/', ''))!}
+        products={products}
+        players={players}
+        teams={teams}
         navigate={navigate}
         lang={lang}
       />

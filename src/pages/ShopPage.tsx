@@ -30,6 +30,9 @@ interface ShopPageProps {
   navigate: (path: string) => void;
   lang: 'ka' | 'en';
   initialFilter?: Partial<FilterState>;
+  /** Overrides the header title/intro (used by collection pages) */
+  heading?: string;
+  intro?: string;
 }
 
 export const ShopPage: React.FC<ShopPageProps> = ({
@@ -38,7 +41,9 @@ export const ShopPage: React.FC<ShopPageProps> = ({
   teams,
   navigate,
   lang,
-  initialFilter
+  initialFilter,
+  heading,
+  intro
 }) => {
   const [filterState, setFilterState] = useState<FilterState>({
     nationalTeam: initialFilter?.nationalTeam || 'all',
@@ -283,12 +288,13 @@ export const ShopPage: React.FC<ShopPageProps> = ({
               FUT UNIVERSE CATALOG
             </span>
             <h1 className="text-2xl sm:text-4xl font-extrabold text-white mt-1">
-              {lang === 'ka' ? 'მაისურების სრული ბიბლიოთეკა' : 'Full Jersey Catalog'}
+              {heading || (lang === 'ka' ? 'მაისურების სრული ბიბლიოთეკა' : 'Full Jersey Catalog')}
             </h1>
-            <p className="text-xs sm:text-sm text-slate-400 mt-1">
-              {lang === 'ka'
-                ? 'გაფილტრეთ ნაკრები, მოთამაშე, კიტის ტიპი ან ზომა. ყველა მაისური ხელმისაწვდომია თბილისში.'
-                : 'Filter by National Team, Player, Kit Type or Size. All items available in Tbilisi.'}
+            <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-3xl leading-relaxed">
+              {intro ||
+                (lang === 'ka'
+                  ? 'გაფილტრეთ ნაკრები, მოთამაშე, კიტის ტიპი ან ზომა. ყველა მაისური ხელმისაწვდომია თბილისში.'
+                  : 'Filter by National Team, Player, Kit Type or Size. All items available in Tbilisi.')}
             </p>
           </div>
 
