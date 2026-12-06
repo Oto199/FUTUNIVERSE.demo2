@@ -1,6 +1,7 @@
 import React from 'react';
 import { MessageCircle, Instagram, Facebook, Truck, Mail, ShieldCheck, FileText } from 'lucide-react';
 import { TikTokIcon } from './TikTokIcon';
+import { COLLECTIONS } from '../lib/collections';
 import { PlayerInfo, TeamInfo } from '../types';
 
 interface FooterProps {
@@ -108,26 +109,27 @@ export const Footer: React.FC<FooterProps> = ({ navigate, lang, players, teams }
             {lang === 'ka' ? 'ნავიგაცია & ტექნიკური' : 'Links & Technical'}
           </h4>
           <ul className="space-y-1.5 text-xs">
-            <li>
-              <button onClick={() => navigate('/shop')} className="hover:text-black text-zinc-600 transition">
-                {lang === 'ka' ? 'სრული კატალოგი' : 'Full Catalog'}
-              </button>
-            </li>
-            <li>
-              <button onClick={() => navigate('/journal')} className="hover:text-black text-zinc-600 transition">
-                {lang === 'ka' ? 'ქართული საფეხბურთო ჟურნალი' : 'Journal'}
-              </button>
-            </li>
-            <li>
-              <button onClick={() => navigate('/about')} className="hover:text-black text-zinc-600 transition">
-                {lang === 'ka' ? 'ბიბლიოთეკის კონცეფცია' : 'Library Concept'}
-              </button>
-            </li>
-            <li>
-              <button onClick={() => navigate('/contact')} className="hover:text-black text-zinc-600 transition">
-                {lang === 'ka' ? 'ლოკაცია & კონტაქტი' : 'Location & Contact'}
-              </button>
-            </li>
+            {[
+              { href: '/shop', ka: 'სრული კატალოგი', en: 'Full Catalog' },
+              ...COLLECTIONS.map(c => ({ href: `/collection/${c.slug}`, ka: c.titleKa, en: c.titleEn })),
+              { href: '/journal', ka: 'ქართული საფეხბურთო ჟურნალი', en: 'Journal' },
+              { href: '/about', ka: 'ჩვენ შესახებ', en: 'About' },
+              { href: '/contact', ka: 'კონტაქტი & მიწოდება', en: 'Contact & Delivery' }
+            ].map(link => (
+              <li key={link.href}>
+                {/* Real links (not buttons) so search engines can follow them */}
+                <a
+                  href={link.href}
+                  onClick={e => {
+                    e.preventDefault();
+                    navigate(link.href);
+                  }}
+                  className="hover:text-black text-zinc-600 transition"
+                >
+                  {lang === 'ka' ? link.ka : link.en}
+                </a>
+              </li>
+            ))}
             <li>
               <button
                 onClick={() => navigate('/admin')}

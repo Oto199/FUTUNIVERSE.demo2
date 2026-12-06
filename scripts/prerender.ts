@@ -11,37 +11,43 @@
  * React replaces that content as soon as the app loads.
  * It also regenerates sitemap.xml / sitemap.txt / robots.txt from the catalog.
  *
+ * Catalog source: the live database (scripts/loadCatalog.ts), so jerseys added in the
+ * admin panel get pages after the next deploy; falls back to the built-in catalog.
+ * Each jersey's front photo (stored as base64 in the database) is written to
+ * dist/img/p/<id>.webp so link previews and Google Images have a real image file.
+ *
  * Run: npx tsx scripts/prerender.ts   (part of `npm run build`)
  * Site URL: $SITE_URL, else Netlify's $URL, else https://futuniverse.netlify.app
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { INITIAL_PRODUCTS, INITIAL_PLAYERS, INITIAL_TEAMS, INITIAL_BLOG_POSTS } from '../src/data/initialData';
-import { buildSeo, productPreviewImage, DEFAULT_ORIGIN, INSTAGRAM_URL, FACEBOOK_URL, SITE_NAME, type SeoData } from '../src/lib/seo';
-import { endExpiredPromo, stripExpiredPromoText } from '../src/lib/promo';
+import { buildSeo, productPreviewImage, productImagePath, DEFAULT_ORIGIN, INSTAGRAM_URL, FACEBOOK_URL, SITE_NAME, type SeoData } from '../src/lib/seo';
+import { COLLECTIONS, collectionProducts, findCollection, teamSlugsWithProducts } from '../src/lib/collections';
+import { loadCatalog } from './loadCatalog';
 import type { Product } from '../src/types';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
-const PUBLIC_UPLOADS = path.join(ROOT, 'public', 'uploads');
 const ORIGIN = (process.env.SITE_URL || process.env.URL || DEFAULT_ORIGIN).replace(/\/+$/, '');
 const TODAY = new Date().toISOString().slice(0, 10);
 
-const hasUpload = (id: string) => fs.existsSync(path.join(PUBLIC_UPLOADS, `jersey_${id}_front.webp`));
+// Filled in main(): the catalog, and the jersey ids whose photo was written to dist/img/p/
+let data: SeoData;
+const builtImages = new Set<string>();
+const hasBuiltImage = (id: string) => builtImages.has(id);
 
-// Same data the browser shows on first load (expired promo prices already restored)
-const data: SeoData = {
-  products: INITIAL_PRODUCTS.map(p => endExpiredPromo(p)),
-  players: INITIAL_PLAYERS.map(p => ({
-    ...p,
-    bioKa: stripExpiredPromoText(p.bioKa),
-    bioEn: stripExpiredPromoText(p.bioEn),
-    wc26Role: stripExpiredPromoText(p.wc26Role)
-  })),
-  teams: INITIAL_TEAMS,
-  blogPosts: INITIAL_BLOG_POSTS
-};
+/** Writes each jersey's inline (base64) front photo to dist/img/p/<id>.webp. */
+function writeProductImages(products: Product[]) {
+  const dir = path.join(DIST, 'img', 'p');
+  fs.mkdirSync(dir, { recursive: true });
+  for (const p of products) {
+    const m = /^data:image\/webp;base64,(.+)$/s.exec(p.imageFront || '');
+    if (!m) continue;
+    fs.writeFileSync(path.join(DIST, productImagePath(p.id)), Buffer.from(m[1], 'base64'));
+    builtImages.add(p.id);
+  }
+}
 
 const esc = (v: unknown) =>
   String(v ?? '')
@@ -55,7 +61,7 @@ const jsonLdScript = (obj: unknown) =>
 
 // ---------- static page content (for crawlers and the first paint) ----------
 
-const imgPath = (p: Product) => productPreviewImage(p, '', hasUpload) || '/logo.png';
+const imgPath = (p: Product) => productPreviewImage(p, '', hasBuiltImage) || '/logo.png';
 
 const productList = (items: Product[]) =>
   items.length === 0
@@ -86,6 +92,10 @@ function pageBody(route: string, h1: string, description: string): string {
     const slug = route.slice('/player/'.length);
     const pl = players.find(x => x.slug === slug);
     main = `<p>${esc(pl?.bioKa)}</p>${productList(products.filter(p => p.playerSlug === slug))}`;
+  } else if (route.startsWith('/collection/')) {
+    const c = findCollection(route.slice('/collection/'.length))!;
+    main = `${productList(collectionProducts(c, products, teams))}
+<p>${COLLECTIONS.map(x => `<a href="/collection/${x.slug}">${esc(x.titleKa)}</a>`).join(' · ')}</p>`;
   } else if (route.startsWith('/team/')) {
     const slug = route.slice('/team/'.length);
     main = productList(products.filter(p => p.teamSlug === slug));
@@ -100,7 +110,8 @@ function pageBody(route: string, h1: string, description: string): string {
   } else if (route === '/' || route === '/shop') {
     main = `${productList(products)}
 <h2>მოთამაშეები</h2><ul>${players.map(p => `<li><a href="/player/${esc(p.slug)}">${esc(p.nameKa)} (${esc(p.nameEn)})</a></li>`).join('')}</ul>
-<h2>ნაკრებები და გუნდები</h2><ul>${teams.map(t => `<li><a href="/team/${esc(t.slug)}">${esc(t.flagEmoji)} ${esc(t.nameKa)}</a></li>`).join('')}</ul>`;
+<h2>კოლექციები</h2><ul>${COLLECTIONS.map(c => `<li><a href="/collection/${c.slug}">${esc(c.titleKa)}</a></li>`).join('')}</ul>
+<h2>ნაკრებები და კლუბები</h2><ul>${teamRoutes().map(slug => `<li><a href="/team/${esc(slug)}">${esc(buildSeo(`/team/${slug}`, 'ka', data, ORIGIN).title.split(' | ')[0])}</a></li>`).join('')}</ul>`;
   }
 
   return `<div style="max-width:760px;margin:0 auto;padding:32px 16px;font-family:'Noto Sans Georgian',system-ui,sans-serif;line-height:1.55">
@@ -115,7 +126,7 @@ ${ORDER}
 // ---------- head tags ----------
 
 function headTags(route: string) {
-  const seo = buildSeo(route, 'ka', data, ORIGIN, hasUpload);
+  const seo = buildSeo(route, 'ka', data, ORIGIN, hasBuiltImage);
   const tags = [
     `<title>${esc(seo.title)}</title>`,
     `<meta name="description" content="${esc(seo.description)}" />`,
@@ -155,17 +166,25 @@ function renderRoute(shell: string, route: string): string {
 
 // ---------- routes, files, sitemap ----------
 
-const routes: { path: string; priority: string; changefreq: string; image?: string }[] = [
+/** National teams from the teams list plus every club that has a jersey (Real Madrid, Man United, ...) */
+function teamRoutes(): string[] {
+  return Array.from(new Set([...data.teams.map(t => t.slug), ...teamSlugsWithProducts(data.products)])).filter(
+    slug => data.products.some(p => p.teamSlug === slug) || data.teams.some(t => t.slug === slug)
+  );
+}
+
+const buildRoutes = (): { path: string; priority: string; changefreq: string; image?: string }[] => [
   { path: '/', priority: '1.0', changefreq: 'daily' },
   { path: '/shop', priority: '0.9', changefreq: 'daily' },
   ...data.products.map(p => ({
     path: `/product/${p.id}`,
     priority: '0.8',
     changefreq: 'weekly',
-    image: productPreviewImage(p, ORIGIN, hasUpload)
+    image: productPreviewImage(p, ORIGIN, hasBuiltImage)
   })),
+  ...COLLECTIONS.map(c => ({ path: `/collection/${c.slug}`, priority: '0.8', changefreq: 'weekly' })),
   ...data.players.map(p => ({ path: `/player/${p.slug}`, priority: '0.7', changefreq: 'weekly' })),
-  ...data.teams.map(t => ({ path: `/team/${t.slug}`, priority: '0.7', changefreq: 'weekly' })),
+  ...teamRoutes().map(slug => ({ path: `/team/${slug}`, priority: '0.7', changefreq: 'weekly' })),
   { path: '/journal', priority: '0.6', changefreq: 'weekly' },
   ...data.blogPosts.map(b => ({ path: `/journal/${b.slug}`, priority: '0.5', changefreq: 'monthly' })),
   { path: '/about', priority: '0.4', changefreq: 'monthly' },
@@ -177,10 +196,16 @@ function fileFor(route: string) {
   return route === '/' ? path.join(DIST, 'index.html') : path.join(DIST, `${route.slice(1)}.html`);
 }
 
-function main() {
+async function main() {
+  const loaded = await loadCatalog(ROOT);
+  data = loaded.data;
+
   const shellPath = path.join(DIST, 'index.html');
   if (!fs.existsSync(shellPath)) throw new Error('dist/index.html not found — run `vite build` first');
   const shell = fs.readFileSync(shellPath, 'utf8');
+
+  writeProductImages(data.products);
+  const routes = buildRoutes();
 
   // Untouched app shell for URLs that have no prerendered page (admin, unknown products, filters)
   fs.writeFileSync(path.join(DIST, 'app.html'), shell);
@@ -213,7 +238,15 @@ ${routes
     `User-agent: *\nAllow: /\nDisallow: /admin\n\nSitemap: ${ORIGIN}/sitemap.xml\n`
   );
 
-  console.log(`prerender: ${routes.length} pages for ${ORIGIN}`);
+  console.log(
+    `prerender: ${routes.length} pages, ${builtImages.size} jersey photos, ${data.products.length} jerseys from the ${loaded.source} catalog, for ${ORIGIN}`
+  );
 }
 
-main();
+main().then(
+  () => process.exit(0), // Firestore keeps sockets open; exit explicitly
+  e => {
+    console.error(e);
+    process.exit(1);
+  }
+);

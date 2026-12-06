@@ -1,4 +1,6 @@
 import type { Product, PlayerInfo, TeamInfo, BlogPost } from '../types';
+import { findCollection, collectionProducts, teamDisplayName, seasonLabel } from './collections';
+export { seasonLabel } from './collections';
 
 /**
  * Pure SEO metadata builder shared by the browser (SEOHead) and the build-time
@@ -52,14 +54,19 @@ export function resolveAbsoluteImageUrl(rawImage: string | undefined, origin: st
 }
 
 /**
- * Product photos are stored inline (base64), which crawlers cannot use as a preview image.
- * Products from the built-in catalog also have real files in /public/uploads.
+ * Jersey photos are stored inline (base64) in the database, which crawlers cannot use as a
+ * preview image. The build (scripts/prerender.ts) writes each jersey's front photo to
+ * /img/p/<id>.webp; `hasBuiltImage` says whether that file exists.
  */
-export function productPreviewImage(product: Product, origin: string, hasUpload: (id: string) => boolean): string {
+export function productImagePath(id: string): string {
+  return `/img/p/${id}.webp`;
+}
+
+export function productPreviewImage(product: Product, origin: string, hasBuiltImage: (id: string) => boolean): string {
   const front = product.imageFront || '';
   if (front.startsWith('http://') || front.startsWith('https://')) return front;
-  if (front.startsWith('/') && !front.startsWith('/uploads/')) return `${origin}${front}`;
-  if (hasUpload(product.id)) return `${origin}/uploads/jersey_${product.id}_front.webp`;
+  if (front.startsWith('/')) return `${origin}${front}`;
+  if (hasBuiltImage(product.id)) return `${origin}${productImagePath(product.id)}`;
   return `${origin}/logo.png`;
 }
 
@@ -68,7 +75,7 @@ export function buildSeo(
   lang: 'ka' | 'en',
   { products, players, teams, blogPosts }: SeoData,
   origin: string = DEFAULT_ORIGIN,
-  hasUpload: (id: string) => boolean = () => false
+  hasBuiltImage: (id: string) => boolean = () => false
 ): SEOMetadata {
 
     const [rawPath = '/', queryString = ''] = currentPath.split('?');
@@ -91,8 +98,8 @@ export function buildSeo(
       if (product) {
         const title =
           lang === 'ka'
-            ? `${product.playerKa} მაისური — ${product.nationalTeamKa} ${product.releaseYear || ''} ${product.kitType} | ${product.price}₾ | ${SITE_NAME}`.replace(/\s{2,}/g, ' ')
-            : `${product.playerEn} Jersey — ${product.nationalTeamEn} ${product.releaseYear || ''} ${product.kitType} | ${product.price} GEL | ${SITE_NAME}`.replace(/\s{2,}/g, ' ');
+            ? `${product.playerKa} მაისური — ${product.nationalTeamKa} ${seasonLabel(product)} ${product.kitType} | ${product.price}₾ | ${SITE_NAME}`.replace(/\s{2,}/g, ' ')
+            : `${product.playerEn} Jersey — ${product.nationalTeamEn} ${seasonLabel(product)} ${product.kitType} | ${product.price} GEL | ${SITE_NAME}`.replace(/\s{2,}/g, ' ');
 
         const rawDesc =
           lang === 'ka'
@@ -100,7 +107,7 @@ export function buildSeo(
             : `${product.descriptionEn || `${product.playerEn} (#${product.number}) ${product.nationalTeamEn} ${product.kitType} football jersey.`} Price: ${product.price} GEL at FUT Universe Tbilisi.`;
 
         const description = truncateMetaDescription(rawDesc);
-        const image = productPreviewImage(product, origin, hasUpload);
+        const image = productPreviewImage(product, origin, hasBuiltImage);
 
         return {
           title,
@@ -237,7 +244,7 @@ export function buildSeo(
         ogType: 'website',
         image: (() => {
           const prod = products.find(p => p.playerSlug === slug);
-          return prod ? productPreviewImage(prod, origin, hasUpload) : resolveAbsoluteImageUrl(found?.image, origin);
+          return prod ? productPreviewImage(prod, origin, hasBuiltImage) : resolveAbsoluteImageUrl(found?.image, origin);
         })(),
         robots: 'index, follow',
         jsonLd: {
@@ -254,8 +261,7 @@ export function buildSeo(
     if (normalizedPath.startsWith('/team/') || normalizedPath.startsWith('/გუნდი/')) {
       const slug = normalizedPath.replace('/team/', '').replace('/გუნდი/', '');
       const found = teams.find(t => t.slug === slug);
-      const nameKa = found?.nameKa || slug.charAt(0).toUpperCase() + slug.slice(1);
-      const nameEn = found?.nameEn || slug.charAt(0).toUpperCase() + slug.slice(1);
+      const { ka: nameKa, en: nameEn } = teamDisplayName(slug, teams, products);
 
       const title =
         lang === 'ka'
@@ -275,7 +281,7 @@ export function buildSeo(
         ogType: 'website',
         image: (() => {
           const prod = products.find(p => p.teamSlug === slug);
-          return prod ? productPreviewImage(prod, origin, hasUpload) : resolveAbsoluteImageUrl(found?.heroImage, origin);
+          return prod ? productPreviewImage(prod, origin, hasBuiltImage) : resolveAbsoluteImageUrl(found?.heroImage, origin);
         })(),
         robots: 'index, follow',
         jsonLd: {
@@ -286,6 +292,44 @@ export function buildSeo(
           url: canonicalUrl
         }
       };
+    }
+
+    // 4b. Collection pages (/collection/:slug)
+    if (normalizedPath.startsWith('/collection/')) {
+      const collection = findCollection(normalizedPath.replace('/collection/', ''));
+      if (collection) {
+        const items = collectionProducts(collection, products, teams);
+        const title =
+          lang === 'ka'
+            ? `${collection.titleKa} თბილისში | ${SITE_NAME}`
+            : `${collection.titleEn} in Tbilisi | ${SITE_NAME}`;
+        const description = truncateMetaDescription(lang === 'ka' ? collection.introKa : collection.introEn);
+        return {
+          title,
+          description,
+          canonicalUrl,
+          ogType: 'website',
+          image: items[0] ? productPreviewImage(items[0], origin, hasBuiltImage) : defaultImage,
+          robots: 'index, follow',
+          jsonLd: {
+            '@context': 'https://schema.org',
+            '@type': 'CollectionPage',
+            name: title,
+            description,
+            url: canonicalUrl,
+            mainEntity: {
+              '@type': 'ItemList',
+              numberOfItems: items.length,
+              itemListElement: items.map((p, i) => ({
+                '@type': 'ListItem',
+                position: i + 1,
+                url: `${origin}/product/${p.id}`,
+                name: lang === 'ka' ? p.titleKa : p.titleEn
+              }))
+            }
+          }
+        };
+      }
     }
 
     // 5. Journal Index (/journal)

@@ -1,10 +1,7 @@
 import React, { useEffect, useMemo } from 'react';
 import { Product, PlayerInfo, TeamInfo, BlogPost } from '../types';
 import { buildSeo, DEFAULT_ORIGIN, SITE_NAME, type SEOMetadata } from '../lib/seo';
-import { INITIAL_PRODUCTS } from '../data/initialData';
 
-// Built-in catalog products have preview photos in /public/uploads
-const KNOWN_UPLOAD_IDS = new Set(INITIAL_PRODUCTS.map(p => p.id));
 
 interface SEOHeadProps {
   currentPath: string;
@@ -64,7 +61,8 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
   const seo = useMemo<SEOMetadata>(() => {
     const origin =
       typeof window !== 'undefined' && window.location.origin ? window.location.origin : DEFAULT_ORIGIN;
-    return buildSeo(currentPath, lang, { products, players, teams, blogPosts }, origin, id => KNOWN_UPLOAD_IDS.has(id));
+    // The build writes a preview photo for every jersey in the catalog at build time
+    return buildSeo(currentPath, lang, { products, players, teams, blogPosts }, origin, () => true);
   }, [currentPath, lang, products, players, teams, blogPosts]);
 
   useEffect(() => {
