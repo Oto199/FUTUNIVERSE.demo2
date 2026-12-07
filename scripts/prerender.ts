@@ -9,7 +9,7 @@
  * dist/player/<slug>.html, ...) with the right <title>, description, canonical URL,
  * Open Graph / Twitter tags, JSON-LD and a plain-HTML version of the content.
  * React replaces that content as soon as the app loads.
- * It also regenerates sitemap.xml / sitemap.txt / robots.txt / llms.txt from the catalog.
+ * It also regenerates sitemap.xml / sitemap.txt / robots.txt / llms.txt and writes catalog.json from the catalog.
  *
  * Catalog source: the live database (scripts/loadCatalog.ts), so jerseys added in the
  * admin panel get pages after the next deploy; falls back to the built-in catalog.
@@ -22,9 +22,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 import { buildSeo, productPreviewImage, productImagePath, DEFAULT_ORIGIN, INSTAGRAM_URL, FACEBOOK_URL, SITE_NAME, type SeoData } from '../src/lib/seo';
 import { COLLECTIONS, collectionProducts, findCollection, teamSlugsWithProducts } from '../src/lib/collections';
-import { loadCatalog } from './loadCatalog';
+import { loadCatalog, type LiveCatalog } from './loadCatalog';
 import type { Product } from '../src/types';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -47,6 +48,41 @@ function writeProductImages(products: Product[]) {
     fs.writeFileSync(path.join(DIST, productImagePath(p.id)), Buffer.from(m[1], 'base64'));
     builtImages.add(p.id);
   }
+}
+
+/**
+ * dist/catalog.json: the raw database documents, which the app loads instead of reading the
+ * database on every visit (see the catalog data source in src/App.tsx).
+ * Inline base64 photos become files under dist/img/db/ (named by content hash), so the JSON stays small
+ * and photos are cached by the browser.
+ */
+function writeCatalogJson(live: LiveCatalog) {
+  const dir = path.join(DIST, 'img', 'db');
+  fs.mkdirSync(dir, { recursive: true });
+  const EXT: Record<string, string> = { 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/jpg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/avif': 'avif' };
+  let photos = 0;
+  const externalize = (value: unknown): unknown => {
+    if (typeof value === 'string') {
+      const m = /^data:(image\/[a-z+]+);base64,(.+)$/s.exec(value);
+      if (!m || !EXT[m[1]]) return value;
+      const bytes = Buffer.from(m[2], 'base64');
+      const name = `${createHash('sha1').update(bytes).digest('hex')}.${EXT[m[1]]}`;
+      const file = path.join(dir, name);
+      if (!fs.existsSync(file)) {
+        fs.writeFileSync(file, bytes);
+        photos++;
+      }
+      return `/img/db/${name}`;
+    }
+    if (Array.isArray(value)) return value.map(externalize);
+    if (value && typeof value === 'object') {
+      return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, externalize(v)]));
+    }
+    return value;
+  };
+  const json = JSON.stringify({ generatedAt: new Date().toISOString(), ...(externalize(live) as object) });
+  fs.writeFileSync(path.join(DIST, 'catalog.json'), json);
+  return { bytes: json.length, photos };
 }
 
 const esc = (v: unknown) =>
@@ -256,6 +292,8 @@ async function main() {
   const shell = fs.readFileSync(shellPath, 'utf8');
 
   writeProductImages(data.products);
+  // Without a live copy there is no catalog.json, and the app reads the database directly as before
+  const catalog = loaded.live ? writeCatalogJson(loaded.live) : null;
   const routes = buildRoutes();
 
   // Untouched app shell for URLs that have no prerendered page (admin, unknown products, filters)
@@ -292,6 +330,11 @@ ${routes
 
   console.log(
     `prerender: ${routes.length} pages, ${builtImages.size} jersey photos, ${data.products.length} jerseys from the ${loaded.source} catalog, for ${ORIGIN}`
+  );
+  console.log(
+    catalog
+      ? `prerender: catalog.json ${Math.round(catalog.bytes / 1024)}KB, ${catalog.photos} database photos written to /img/db/`
+      : 'prerender: no catalog.json (database unreadable); visitors will read the database directly'
   );
 }
 

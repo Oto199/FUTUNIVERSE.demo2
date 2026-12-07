@@ -30,6 +30,9 @@ import {
   dbDeleteBlogPost
 } from './lib/firebase';
 import { getCachedData, setCachedData } from './lib/storageCache';
+
+// Set in browsers that have opened /admin: they read the live database instead of /catalog.json
+const LIVE_DATA_KEY = 'fut-live-data';
 import { endExpiredPromo, isBlackFridayActive, stripExpiredPromoText } from './lib/promo';
 
 // Built-in catalog with expired promo prices already restored to regular prices
@@ -324,7 +327,7 @@ export default function App() {
     return Array.from(map.values());
   };
 
-  // Real-time Firestore subscriptions + Local IndexedDB caching
+  // 1. Local IndexedDB cache for an instant first paint
   useEffect(() => {
     // 1. Instant load from local IndexedDB cache (0ms perceived latency & saves Firestore quotas)
     getCachedData<Product[]>('products').then(cached => {
@@ -360,46 +363,88 @@ export default function App() {
       }
     });
 
-    // 2. Real-time Firestore event subscriptions (Cloud authority)
-    const unsubProducts = subscribeProducts((data) => {
-      if (Array.isArray(data)) {
-        const merged = mergeProducts(data, true);
-        setProducts(merged);
-        setCachedData('products', merged);
-      }
-    });
+  }, []);
 
-    const unsubPlayers = subscribePlayers((data) => {
-      if (Array.isArray(data) && data.length > 0) {
-        const sanitized = sanitizePlayers(data);
-        setPlayers(sanitized);
-        setCachedData('players', sanitized);
-      }
-    });
+  // 2. Catalog data source.
+  // Visitors load /catalog.json: a copy of the database written at build time (scripts/prerender.ts).
+  // A visit then costs zero database reads. The free Firestore plan allows 50,000 reads a day,
+  // and live listeners read every document on every visit, so a few hundred visits used it up
+  // and jerseys added in the admin panel disappeared for everyone until the quota reset.
+  // The admin's browser (any browser that has opened /admin) keeps live database updates.
+  const isAdminRoute = currentPath.startsWith('/admin');
+  useEffect(() => {
+    let cancelled = false;
+    let unsubscribe = () => {};
 
-    const unsubTeams = subscribeTeams((data) => {
-      if (Array.isArray(data) && data.length > 0) {
-        const sanitized = sanitizeTeams(data);
-        setTeams(sanitized);
-        setCachedData('teams', sanitized);
-      }
-    });
+    const applyProducts = (data: Product[], live: boolean) => {
+      if (cancelled || !Array.isArray(data)) return;
+      const merged = mergeProducts(data, live);
+      setProducts(merged);
+      setCachedData('products', merged);
+    };
+    const applyPlayers = (data: PlayerInfo[]) => {
+      if (cancelled || !Array.isArray(data) || data.length === 0) return;
+      const sanitized = sanitizePlayers(data);
+      setPlayers(sanitized);
+      setCachedData('players', sanitized);
+    };
+    const applyTeams = (data: TeamInfo[]) => {
+      if (cancelled || !Array.isArray(data) || data.length === 0) return;
+      const sanitized = sanitizeTeams(data);
+      setTeams(sanitized);
+      setCachedData('teams', sanitized);
+    };
+    const applyBlogPosts = (data: BlogPost[], live: boolean) => {
+      if (cancelled || !Array.isArray(data)) return;
+      const merged = mergeBlogPosts(data, live);
+      setBlogPosts(merged);
+      setCachedData('blogPosts', merged);
+    };
 
-    const unsubBlog = subscribeBlogPosts((data) => {
-      if (Array.isArray(data)) {
-        const merged = mergeBlogPosts(data, true);
-        setBlogPosts(merged);
-        setCachedData('blogPosts', merged);
-      }
-    });
+    const subscribeLive = () => {
+      const unsubs = [
+        subscribeProducts(data => applyProducts(data, true)),
+        subscribePlayers(applyPlayers),
+        subscribeTeams(applyTeams),
+        subscribeBlogPosts(data => applyBlogPosts(data, true))
+      ];
+      unsubscribe = () => unsubs.forEach(u => u());
+    };
+
+    let liveForThisBrowser = false;
+    try {
+      if (isAdminRoute) localStorage.setItem(LIVE_DATA_KEY, '1');
+      liveForThisBrowser = localStorage.getItem(LIVE_DATA_KEY) === '1';
+    } catch {
+      liveForThisBrowser = isAdminRoute;
+    }
+
+    if (liveForThisBrowser) {
+      subscribeLive();
+    } else {
+      fetch('/catalog.json', { cache: 'no-cache' })
+        .then(res => {
+          if (!res.ok) throw new Error(`catalog.json: ${res.status}`);
+          return res.json();
+        })
+        .then((catalog: { products?: Product[]; players?: PlayerInfo[]; teams?: TeamInfo[]; blogPosts?: BlogPost[] }) => {
+          if (!Array.isArray(catalog.products) || catalog.products.length === 0) throw new Error('catalog.json is empty');
+          applyProducts(catalog.products, false);
+          applyPlayers(catalog.players || []);
+          applyTeams(catalog.teams || []);
+          applyBlogPosts(catalog.blogPosts || [], false);
+        })
+        .catch(() => {
+          // No build-time copy (local dev, or the build could not read the database): use the live database
+          if (!cancelled) subscribeLive();
+        });
+    }
 
     return () => {
-      unsubProducts();
-      unsubPlayers();
-      unsubTeams();
-      unsubBlog();
+      cancelled = true;
+      unsubscribe();
     };
-  }, []);
+  }, [isAdminRoute]);
 
   // Sync browser back/forward buttons
   useEffect(() => {

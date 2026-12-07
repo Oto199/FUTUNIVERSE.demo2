@@ -62,16 +62,19 @@ function merge(live: Awaited<ReturnType<typeof readLive>> | null) {
   return { products, players, teams, blogPosts: Array.from(posts.values()) } satisfies SeoData;
 }
 
-export async function loadCatalog(root: string): Promise<{ data: SeoData; source: 'live' | 'built-in' }> {
+export type LiveCatalog = Awaited<ReturnType<typeof readLive>>;
+
+/** data: merged as the app shows it (for page content). live: the raw database documents, or null if unreadable. */
+export async function loadCatalog(root: string): Promise<{ data: SeoData; source: 'live' | 'built-in'; live: LiveCatalog | null }> {
   try {
     const live = await Promise.race([
       readLive(root),
       new Promise<never>((_, reject) => setTimeout(() => reject(new Error(`timed out after ${TIMEOUT_MS / 1000}s`)), TIMEOUT_MS))
     ]);
     if (!live.products.length) throw new Error('database returned no products');
-    return { data: merge(live), source: 'live' };
+    return { data: merge(live), source: 'live', live };
   } catch (e) {
     console.warn(`prerender: could not read the live database (${(e as Error).message}); using the built-in catalog`);
-    return { data: merge(null), source: 'built-in' };
+    return { data: merge(null), source: 'built-in', live: null };
   }
 }
