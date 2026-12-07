@@ -74,7 +74,7 @@ export const PlayerLandingPage: React.FC<PlayerLandingPageProps> = ({
             </h1>
 
             <p className="text-xs font-mono text-slate-400">
-              SEO Title: {player.nameEn} Kit & Jersey | FUT Universe Tbilisi
+              {player.nameEn} jerseys · Tbilisi
             </p>
 
             {/* 2-3 Sentences of Genuine Georgian Content (Anti thin-content requirement) */}
