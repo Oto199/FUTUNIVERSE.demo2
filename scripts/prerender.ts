@@ -9,7 +9,7 @@
  * dist/player/<slug>.html, ...) with the right <title>, description, canonical URL,
  * Open Graph / Twitter tags, JSON-LD and a plain-HTML version of the content.
  * React replaces that content as soon as the app loads.
- * It also regenerates sitemap.xml / sitemap.txt / robots.txt and writes catalog.json from the catalog.
+ * It also regenerates sitemap.xml / sitemap.txt / robots.txt / llms.txt and writes catalog.json from the catalog.
  *
  * Catalog source: the live database (scripts/loadCatalog.ts), so jerseys added in the
  * admin panel get pages after the next deploy; falls back to the built-in catalog.
@@ -227,6 +227,57 @@ const buildRoutes = (): { path: string; priority: string; changefreq: string; im
   { path: '/contact', priority: '0.4', changefreq: 'monthly' }
 ];
 
+/**
+ * llms.txt: a plain-text summary of the shop for AI assistants (ChatGPT, Perplexity, Gemini, ...),
+ * following https://llmstxt.org. Built from the same catalog as the pages, so it never goes stale.
+ */
+function buildLlmsTxt(): string {
+  const { products, players } = data;
+  const url = (route: string) => ORIGIN + (route === '/' ? '/' : route);
+  const pageTitle = (route: string) => buildSeo(route, 'ka', data, ORIGIN).title.split(' | ')[0];
+  const jerseys = products.map(
+    p =>
+      `- [${p.titleKa}](${url(`/product/${p.id}`)}): ${p.price} GEL, sizes ${(p.sizes || []).join(', ')}, ${
+        p.inStock ? 'in stock' : 'made to order'
+      }`
+  );
+  return `# ${SITE_NAME}
+
+> FUT Universe is an online football jersey shop in Tbilisi, Georgia (საფეხბურთო მაისურების ონლაინ მაღაზია თბილისში). It sells retro classics, World Cup 2026 national team kits and club jerseys, with prices in Georgian lari (GEL, ₾).
+
+- Online only: there is no physical store.
+- Delivery: same day in Tbilisi; 1–2 working days to other regions of Georgia. Jerseys that are not in stock can be ordered and arrive in about 14–15 days.
+- How to order: message the shop on Instagram (${INSTAGRAM_URL}) or Facebook (${FACEBOOK_URL}).
+- Languages: Georgian (main) and English.
+
+## Collections
+
+${COLLECTIONS.map(c => `- [${c.titleKa} (${c.titleEn})](${url(`/collection/${c.slug}`)})`).join('\n')}
+- [Full catalog](${url('/shop')})
+
+## Jerseys
+
+${jerseys.join('\n')}
+
+## Players
+
+${players.map(p => `- [${p.nameKa} (${p.nameEn})](${url(`/player/${p.slug}`)})`).join('\n')}
+
+## Teams and clubs
+
+${teamRoutes()
+  .map(slug => `- [${pageTitle(`/team/${slug}`)}](${url(`/team/${slug}`)})`)
+  .join('\n')}
+
+## Optional
+
+- [About](${url('/about')})
+- [Contact and delivery](${url('/contact')})
+- [Journal](${url('/journal')})
+- [Sitemap](${url('/sitemap.xml')})
+`;
+}
+
 function fileFor(route: string) {
   // /product/x -> dist/product/x.html (served at /product/x without a trailing-slash redirect)
   return route === '/' ? path.join(DIST, 'index.html') : path.join(DIST, `${route.slice(1)}.html`);
@@ -275,6 +326,7 @@ ${routes
     path.join(DIST, 'robots.txt'),
     `User-agent: *\nAllow: /\nDisallow: /admin\n\nSitemap: ${ORIGIN}/sitemap.xml\n`
   );
+  fs.writeFileSync(path.join(DIST, 'llms.txt'), buildLlmsTxt());
 
   console.log(
     `prerender: ${routes.length} pages, ${builtImages.size} jersey photos, ${data.products.length} jerseys from the ${loaded.source} catalog, for ${ORIGIN}`

@@ -11,7 +11,9 @@ name: Daily rebuild
 
 on:
   schedule:
-    - cron: '0 3 * * *' # 03:00 UTC = 07:00 Tbilisi
+    # 09:00 UTC = 13:00 Tbilisi: just after the free Firestore read quota resets (midnight US Pacific),
+    # so the build can always read the live catalog
+    - cron: '0 9 * * *'
   workflow_dispatch: {} # "Run workflow" button for a manual rebuild
 
 permissions: {}
