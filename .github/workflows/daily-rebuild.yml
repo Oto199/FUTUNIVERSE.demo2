@@ -1,0 +1,32 @@
+# Rebuilds the site on Netlify every morning, so jerseys added or changed in the
+# admin panel get their own Google-indexable page, photo preview and sitemap entry.
+#
+# Setup (once):
+#  1. Netlify: Site configuration > Build & deploy > Build hooks > Add build hook
+#     (name: "daily rebuild", branch: main). Copy the URL.
+#  2. GitHub: repo Settings > Secrets and variables > Actions > New repository secret
+#     Name: NETLIFY_BUILD_HOOK, Value: the URL from step 1.
+# Until the secret exists, this workflow does nothing.
+name: Daily rebuild
+
+on:
+  schedule:
+    - cron: '0 3 * * *' # 03:00 UTC = 07:00 Tbilisi
+  workflow_dispatch: {} # "Run workflow" button for a manual rebuild
+
+permissions: {}
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Netlify build
+        env:
+          HOOK: ${{ secrets.NETLIFY_BUILD_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "NETLIFY_BUILD_HOOK secret is not set; skipping."
+            exit 0
+          fi
+          curl -fsS -X POST -d '{}' "$HOOK" -o /dev/null
+          echo "Netlify rebuild triggered."
