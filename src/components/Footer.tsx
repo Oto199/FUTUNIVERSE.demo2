@@ -1,5 +1,5 @@
 import React from 'react';
-import { MessageCircle, Instagram, Facebook, Truck, Mail, ShieldCheck, FileText, Snowflake } from 'lucide-react';
+import { MessageCircle, Instagram, Facebook, Truck, Snowflake } from 'lucide-react';
 import { TikTokIcon } from './TikTokIcon';
 import { COLLECTIONS } from '../lib/collections';
 import { HOLIDAY_THEME_ENABLED } from '../lib/holidayTheme';
@@ -12,90 +12,87 @@ interface FooterProps {
   teams: TeamInfo[];
 }
 
-export const Footer: React.FC<FooterProps> = ({ navigate, lang, players, teams }) => {
+export const Footer: React.FC<FooterProps> = ({ navigate, lang }) => {
   return (
     <footer className="bg-white border-t border-zinc-200 text-zinc-600 text-sm">
-      {/* Slogan Banner - Bold Typography Statement */}
+      {/* Editorial Brand Banner — clean, no giant ghost watermark */}
       <div
-        className={`border-b py-14 px-4 relative overflow-hidden ${
+        className={`border-b py-12 px-4 ${
           HOLIDAY_THEME_ENABLED
-            ? 'border-amber-300/25 bg-gradient-to-br from-[#0a1d16] via-[#0d1920] to-[#150d13] text-white'
-            : 'border-zinc-200 bg-zinc-50'
+            ? 'border-emerald-950/20 bg-gradient-to-br from-[#071a12] via-[#0c1d18] to-[#121318] text-white'
+            : 'border-zinc-200 bg-zinc-950 text-white'
         }`}
       >
-        {/* Background Watermark */}
-        <div className="absolute inset-0 flex items-center justify-center opacity-10 pointer-events-none select-none">
-          <span
-            className={`text-[120px] sm:text-[200px] font-black outline-text uppercase font-display tracking-widest whitespace-nowrap ${
-              HOLIDAY_THEME_ENABLED ? 'text-white' : 'text-zinc-900'
-            }`}
-          >
-            {HOLIDAY_THEME_ENABLED ? 'NEW YEAR 2027' : 'TBILISI ARCHIVE'}
-          </span>
-        </div>
-
-        <div className="max-w-7xl mx-auto text-center space-y-4 relative z-10">
+        <div className="max-w-4xl mx-auto text-center space-y-3.5">
           {HOLIDAY_THEME_ENABLED ? (
             <p className="inline-flex items-center justify-center gap-2 text-xs font-semibold text-amber-300 tracking-wide">
-              <Snowflake className="w-3.5 h-3.5" aria-hidden="true" />
+              <Snowflake className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>
                 {lang === 'ka'
-                  ? 'გილოცავთ შობა-ახალ წელს 2027 · FUT UNIVERSE TBILISI'
-                  : 'MERRY CHRISTMAS & HAPPY NEW YEAR 2027 · FUT UNIVERSE TBILISI'}
+                  ? 'გილოცავთ შობა-ახალ წელს 2027 · FUT Universe თბილისი'
+                  : 'Merry Christmas & Happy New Year 2027 · FUT Universe Tbilisi'}
               </span>
-              <Snowflake className="w-3.5 h-3.5" aria-hidden="true" />
             </p>
           ) : (
-            <p className="micro-label-cyan">FUT UNIVERSE • FOOTBALL ARCHIVE MANIFESTO</p>
+            <p className="text-xs font-semibold text-[#00e5ff] tracking-wide">
+              FUT Universe · Tbilisi Football Archive
+            </p>
           )}
-          <h2 className={`display-large ${HOLIDAY_THEME_ENABLED ? 'text-white' : 'text-zinc-900'}`}>
-            ყველაფერი საფეხბურთო<br />
-            <span className={HOLIDAY_THEME_ENABLED ? 'text-amber-300' : 'text-[#008ba3]'}>ორბიტის გარშემო</span>
+
+          <h2 className="display-large text-white text-balance">
+            ყველაფერი საფეხბურთო{' '}
+            <span className={HOLIDAY_THEME_ENABLED ? 'text-amber-300' : 'text-[#00e5ff]'}>
+              ორბიტის გარშემო
+            </span>
           </h2>
-          <p
-            className={`text-xs sm:text-sm max-w-2xl mx-auto font-normal leading-relaxed ${
-              HOLIDAY_THEME_ENABLED ? 'text-zinc-300' : 'text-zinc-600'
-            }`}
-          >
+
+          <p className="text-xs sm:text-sm text-zinc-300 max-w-2xl mx-auto leading-relaxed">
             {lang === 'ka'
-              ? 'თბილისის საფეხბურთო ბიბლიოთეკა & არქივი. ჩვენთან იპოვით იმ მოთამაშეებსა და ნაკრებების ფორმებს, რომლებსაც მასობრივ მაღაზიებში ვერ შეხვდებით.'
-              : 'Tbilisi football library & archive. Discover the under-the-radar players and national team kits skipped by mainstream stores.'}
+              ? 'თბილისის საფეხბურთო ბიბლიოთეკა და არქივი — ორიგინალი კლუბების, ნაკრებების და რეტრო მაისურები მარაგში და შეკვეთით.'
+              : 'Tbilisi football jersey library and archive — authentic club, national team, and retro kits in stock and on custom order.'}
           </p>
         </div>
       </div>
 
-      {/* Footer Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 md:grid-cols-2 gap-8">
-        {/* Brand column */}
-        <div className="space-y-4">
-          <div className="flex items-center space-x-3">
-            <div className="w-9 h-9 rounded-lg bg-black border border-zinc-300 flex items-center justify-center overflow-hidden p-0.5 shadow-sm">
-              <img src="/logo.png" alt="FUT Universe" className="w-full h-full object-contain" referrerPolicy="no-referrer" />
+      {/* Main Footer Columns */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 md:grid-cols-12 gap-10">
+        {/* Brand Column */}
+        <div className="md:col-span-5 space-y-4">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-lg bg-zinc-950 border border-zinc-800 flex items-center justify-center overflow-hidden p-0.5">
+              <img
+                src="/logo.png"
+                alt="FUT Universe"
+                className="w-full h-full object-contain"
+                referrerPolicy="no-referrer"
+              />
             </div>
-            <span className="font-display font-black text-lg text-zinc-900 tracking-wider">FUT UNIVERSE</span>
+            <span className="font-display font-extrabold text-xl text-zinc-950 tracking-wide uppercase">
+              FUT UNIVERSE
+            </span>
           </div>
-          <p className="text-xs text-zinc-600 leading-relaxed">
+
+          <p className="text-xs text-zinc-600 leading-relaxed max-w-sm">
             {lang === 'ka'
-              ? 'საფეხბურთო მაისურების ბიბლიოთეკა თბილისში. ოფიციალური კოლექციები, იშვიათი ექსკლუზიური მოთამაშეები და რეტრო კლასიკა.'
-              : 'Football jersey library in Tbilisi. Official collections, rare exclusive players, and retro classics.'}
+              ? 'საფეხბურთო მაისურების ბიბლიოთეკა თბილისში. ოფიციალური კოლექციები, იშვიათი მოთამაშეები და რეტრო კლასიკა.'
+              : 'Football jersey library in Tbilisi. Official collections, rare player editions, and retro classics.'}
           </p>
-          <div className="space-y-2 text-xs">
-            <div className="flex items-center space-x-2 text-zinc-700">
-              <Truck className="w-4 h-4 text-[#008ba3]" />
-              <span>
-                {lang === 'ka'
-                  ? 'ონლაინ მაღაზია | მიწოდება მთელ საქართველოს მასშტაბით'
-                  : 'Online Store | Shipping across all Georgia'}
-              </span>
-            </div>
+
+          <div className="flex items-center gap-2 text-xs text-zinc-700 font-medium">
+            <Truck className="w-4 h-4 text-[#007a91] shrink-0" />
+            <span>
+              {lang === 'ka'
+                ? 'მიწოდება თბილისში იმავე დღეს · მთელ საქართველოში'
+                : 'Same-day delivery in Tbilisi · Nationwide shipping'}
+            </span>
           </div>
-          {/* Socials */}
-          <div className="flex items-center space-x-3 pt-2">
+
+          <div className="flex items-center gap-2.5 pt-1">
             <a
               href="https://www.tiktok.com/@fut.universe8"
               target="_blank"
               rel="noreferrer"
-              className="p-2 rounded-xl bg-zinc-100 border border-zinc-200 text-zinc-700 hover:text-black hover:border-black transition"
+              className="w-9 h-9 rounded-lg bg-zinc-100 border border-zinc-200 text-zinc-700 hover:text-zinc-950 hover:border-zinc-400 flex items-center justify-center transition"
               title="TikTok @fut.universe8"
             >
               <TikTokIcon className="w-4 h-4" />
@@ -104,7 +101,7 @@ export const Footer: React.FC<FooterProps> = ({ navigate, lang, players, teams }
               href="https://www.instagram.com/futt_universe/"
               target="_blank"
               rel="noreferrer"
-              className="p-2 rounded-xl bg-zinc-100 border border-zinc-200 text-zinc-700 hover:text-[#008ba3] hover:border-[#008ba3] transition"
+              className="w-9 h-9 rounded-lg bg-zinc-100 border border-zinc-200 text-zinc-700 hover:text-[#007a91] hover:border-[#007a91] flex items-center justify-center transition"
               title="Instagram @futt_universe"
             >
               <Instagram className="w-4 h-4" />
@@ -113,7 +110,7 @@ export const Footer: React.FC<FooterProps> = ({ navigate, lang, players, teams }
               href="https://www.facebook.com/p/Fut-Universe-61590795092247/"
               target="_blank"
               rel="noreferrer"
-              className="p-2 rounded-xl bg-zinc-100 border border-zinc-200 text-zinc-700 hover:text-[#008ba3] hover:border-[#008ba3] transition"
+              className="w-9 h-9 rounded-lg bg-zinc-100 border border-zinc-200 text-zinc-700 hover:text-[#007a91] hover:border-[#007a91] flex items-center justify-center transition"
               title="Facebook Fut Universe"
             >
               <Facebook className="w-4 h-4" />
@@ -122,78 +119,95 @@ export const Footer: React.FC<FooterProps> = ({ navigate, lang, players, teams }
               href="https://m.me/61590795092247"
               target="_blank"
               rel="noreferrer"
-              className="p-2 rounded-xl bg-zinc-100 border border-zinc-200 text-zinc-700 hover:text-[#008ba3] hover:border-[#008ba3] transition"
-              title="Facebook Messenger Order"
+              className="w-9 h-9 rounded-lg bg-zinc-100 border border-zinc-200 text-zinc-700 hover:text-[#007a91] hover:border-[#007a91] flex items-center justify-center transition"
+              title="Facebook Messenger"
             >
               <MessageCircle className="w-4 h-4" />
             </a>
           </div>
         </div>
 
-        {/* Navigation & Technical SEO */}
-        <div className="space-y-3">
-          <h4 className="text-xs font-bold text-zinc-900 uppercase tracking-wider text-[#008ba3]">
-            {lang === 'ka' ? 'ნავიგაცია & ტექნიკური' : 'Links & Technical'}
+        {/* Store Links */}
+        <div className="md:col-span-3 space-y-3">
+          <h4 className="text-xs font-bold text-zinc-950 tracking-wide">
+            {lang === 'ka' ? 'ნავიგაცია' : 'Navigation'}
           </h4>
-          <ul className="space-y-1.5 text-xs">
+          <ul className="space-y-2 text-xs">
             {[
               { href: '/shop', ka: 'სრული კატალოგი', en: 'Full Catalog' },
-              ...COLLECTIONS.map(c => ({ href: `/collection/${c.slug}`, ka: c.titleKa, en: c.titleEn })),
-              { href: '/journal', ka: 'ქართული საფეხბურთო ჟურნალი', en: 'Journal' },
-              { href: '/about', ka: 'ჩვენ შესახებ', en: 'About' },
-              { href: '/contact', ka: 'კონტაქტი & მიწოდება', en: 'Contact & Delivery' }
-            ].map(link => (
+              { href: '/journal', ka: 'საფეხბურთო ჟურნალი', en: 'Football Journal' },
+              { href: '/about', ka: 'ჩვენ შესახებ', en: 'About Us' },
+              { href: '/contact', ka: 'კონტაქტი და მიწოდება', en: 'Contact & Delivery' }
+            ].map((link) => (
               <li key={link.href}>
-                {/* Real links (not buttons) so search engines can follow them */}
                 <a
                   href={link.href}
-                  onClick={e => {
+                  onClick={(e) => {
                     e.preventDefault();
                     navigate(link.href);
                   }}
-                  className="hover:text-black text-zinc-600 transition"
+                  className="text-zinc-600 hover:text-zinc-950 transition"
                 >
                   {lang === 'ka' ? link.ka : link.en}
                 </a>
               </li>
             ))}
+          </ul>
+        </div>
+
+        {/* Curated Collections */}
+        <div className="md:col-span-4 space-y-3">
+          <h4 className="text-xs font-bold text-zinc-950 tracking-wide">
+            {lang === 'ka' ? 'კოლექციები' : 'Collections'}
+          </h4>
+          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 text-xs">
+            {COLLECTIONS.map((c) => (
+              <li key={c.slug}>
+                <a
+                  href={`/collection/${c.slug}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate(`/collection/${c.slug}`);
+                  }}
+                  className="text-zinc-600 hover:text-zinc-950 transition"
+                >
+                  {lang === 'ka' ? c.titleKa : c.titleEn}
+                </a>
+              </li>
+            ))}
             <li>
               <button
+                type="button"
                 onClick={() => navigate('/admin')}
-                className="opacity-0 hover:opacity-0 cursor-default select-none transition-none text-xs block py-0.5"
+                className="opacity-0 cursor-default select-none text-xs"
                 tabIndex={-1}
                 aria-hidden="true"
               >
                 Admin
               </button>
             </li>
-            <li className="pt-2 border-t border-zinc-200 text-[11px] text-zinc-500 flex items-center space-x-3">
-              <a
-                href="/sitemap.xml"
-                className="hover:underline flex items-center space-x-1 cursor-pointer"
-              >
-                <FileText className="w-3 h-3 text-[#008ba3]" />
-                <span>sitemap.xml</span>
-              </a>
-              <a
-                href="/robots.txt"
-                className="hover:underline flex items-center space-x-1 cursor-pointer"
-              >
-                <ShieldCheck className="w-3 h-3 text-[#008ba3]" />
-                <span>robots.txt</span>
-              </a>
-            </li>
           </ul>
         </div>
       </div>
 
-      {/* Copyright bottom bar */}
-      <div className="border-t border-zinc-200 bg-zinc-100 py-4 px-4 text-center text-xs text-zinc-500">
+      {/* Quiet Bottom Copyright Bar */}
+      <div className="border-t border-zinc-200 bg-zinc-50 py-4 px-4 text-xs text-zinc-500">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-          <p>© 2026 FUT Universe Tbilisi. ყველა უფლება დაცულია.</p>
-          <p className="text-[11px] text-zinc-500">
-            Instagram: <a href="https://www.instagram.com/futt_universe/" target="_blank" rel="noreferrer" className="text-[#008ba3] font-bold">@futt_universe</a> | Facebook: <a href="https://www.facebook.com/p/Fut-Universe-61590795092247/" target="_blank" rel="noreferrer" className="text-[#008ba3] font-bold">Fut Universe</a>
-          </p>
+          <p>© 2027 FUT Universe Tbilisi. {lang === 'ka' ? 'ყველა უფლება დაცულია.' : 'All rights reserved.'}</p>
+          <div className="flex items-center gap-3 text-[11px]">
+            <a
+              href="https://www.instagram.com/futt_universe/"
+              target="_blank"
+              rel="noreferrer"
+              className="text-zinc-700 hover:text-[#007a91] font-semibold transition"
+            >
+              @futt_universe
+            </a>
+            <span aria-hidden="true" className="text-zinc-300">·</span>
+            <a href="/sitemap.xml" className="hover:text-zinc-800 transition">
+              Sitemap
+            </a>
+          </div>
         </div>
       </div>
     </footer>

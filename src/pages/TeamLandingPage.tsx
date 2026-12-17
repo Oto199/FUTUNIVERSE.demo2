@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { ArrowLeft, MessageCircle, ShieldCheck, ArrowRight, Instagram } from 'lucide-react';
+import { ArrowLeft, MessageCircle, ArrowRight, Instagram } from 'lucide-react';
 import { TeamInfo, Product, PlayerInfo } from '../types';
 import { ProductCard } from '../components/ProductCard';
 import { INLINE_SVG_JERSEY } from '../lib/imageUtils';
@@ -26,13 +26,12 @@ export const TeamLandingPage: React.FC<TeamLandingPageProps> = ({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [teamSlug]);
 
-  // Clubs (Real Madrid, Man United, ...) have no entry in the teams list: name them from their jerseys
   const clubName = teamDisplayName(teamSlug, teams, products);
   const team = teams.find(t => t.slug === teamSlug) || {
     slug: teamSlug,
     nameKa: clubName.ka,
     nameEn: clubName.en,
-    flagEmoji: '⚽',
+    flagEmoji: '',
     descriptionKa: `${clubName.ka}-ს საფეხბურთო მაისურები თბილისში — ახალი და რეტრო ფორმები FUT Universe-ში.`,
     descriptionEn: `${clubName.en} football jerseys in Tbilisi — new and retro kits at FUT Universe.`,
     heroImage: INLINE_SVG_JERSEY
@@ -43,7 +42,6 @@ export const TeamLandingPage: React.FC<TeamLandingPageProps> = ({
   );
 
   const teamPlayers = players.filter(pl => pl.teamSlug === team.slug);
-  // Clubs (Real Madrid, Man United, ...) are not in the national teams list
   const isClub = !teams.some(t => t.slug === teamSlug);
 
   return (
@@ -51,40 +49,43 @@ export const TeamLandingPage: React.FC<TeamLandingPageProps> = ({
       {/* Back Link */}
       <div>
         <button
+          type="button"
           onClick={() => navigate('/shop')}
-          className="inline-flex items-center space-x-2 text-xs font-semibold text-slate-400 hover:text-[#00e5ff] transition"
+          className="inline-flex items-center gap-2 text-xs font-semibold text-zinc-600 hover:text-zinc-950 transition"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>{lang === 'ka' ? 'კატალოგში დაბრუნება' : 'Back to Catalog'}</span>
         </button>
       </div>
 
-      {/* Team Hero Header */}
-      <div className="rounded-3xl bg-gradient-to-r from-slate-950 via-[#12122b] to-slate-950 border border-slate-800 p-8 md:p-12 relative overflow-hidden shadow-2xl">
-        <div className="max-w-3xl space-y-4 relative z-10">
-          <div className="flex items-center space-x-3">
-            <span className="text-4xl">{team.flagEmoji}</span>
-            <span className="text-xs font-mono font-bold text-[#00e5ff] uppercase tracking-widest">NATIONAL TEAM ARCHIVE</span>
+      {/* Team Editorial Hero */}
+      <section className="rounded-2xl bg-white border border-zinc-200 p-6 sm:p-10">
+        <div className="max-w-3xl space-y-4">
+          <div className="flex items-center gap-2.5">
+            {team.flagEmoji && !isClub && (
+              <span className="text-2xl leading-none">{team.flagEmoji}</span>
+            )}
+            <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#007a91]">
+              {isClub
+                ? (lang === 'ka' ? 'კლუბის არქივი' : 'Club Archive')
+                : (lang === 'ka' ? 'ეროვნული ნაკრების არქივი' : 'National Team Archive')}
+            </span>
           </div>
 
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-white tracking-tight">
-            {team.nameKa} მაისურები
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-zinc-950 tracking-tight leading-tight">
+            {lang === 'ka' ? `${team.nameKa} მაისურები` : `${team.nameEn} Jerseys`}
           </h1>
 
-          <p className="text-xs font-mono text-slate-400">
-            {team.nameEn} {isClub ? 'club' : 'national team'} jerseys · Tbilisi
+          <p className="text-zinc-600 text-sm sm:text-base leading-relaxed">
+            {lang === 'ka' ? team.descriptionKa : team.descriptionEn}
           </p>
 
-          <p className="text-slate-300 text-sm leading-relaxed">
-            {team.descriptionKa}
-          </p>
-
-          <div className="flex flex-wrap items-center gap-3 pt-2">
+          <div className="flex flex-wrap items-center gap-3 pt-1">
             <a
               href="https://www.instagram.com/futt_universe/"
               target="_blank"
               rel="noreferrer"
-              className="px-6 py-3 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white font-bold text-xs flex items-center space-x-2 transition shadow-lg shadow-purple-950/40"
+              className="px-5 py-3 rounded-xl bg-zinc-950 hover:bg-zinc-800 text-white font-semibold text-xs inline-flex items-center gap-2 transition"
             >
               <Instagram className="w-4 h-4" />
               <span>{lang === 'ka' ? 'Instagram-ზე წერა' : 'Order via Instagram'}</span>
@@ -93,47 +94,52 @@ export const TeamLandingPage: React.FC<TeamLandingPageProps> = ({
               href="https://m.me/61590795092247"
               target="_blank"
               rel="noreferrer"
-              className="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center space-x-2 transition shadow-lg shadow-blue-950/40"
+              className="px-5 py-3 rounded-xl bg-white hover:bg-zinc-100 border border-zinc-300 text-zinc-900 font-semibold text-xs inline-flex items-center gap-2 transition"
             >
-              <MessageCircle className="w-4 h-4" />
+              <MessageCircle className="w-4 h-4 text-[#007a91]" />
               <span>{lang === 'ka' ? 'Messenger-ზე წერა' : 'Order via Messenger'}</span>
             </a>
           </div>
         </div>
-      </div>
+      </section>
 
       {/* Team Roster Player Page Links */}
       {teamPlayers.length > 0 && (
-        <div className="p-6 rounded-2xl bg-[#12122b] border border-slate-800 space-y-3">
-          <h3 className="text-xs font-mono font-bold text-[#00e5ff] uppercase tracking-wider">
-            {team.nameKa} — მოთამაშეების გვერდები
-          </h3>
+        <section className="p-6 rounded-2xl bg-white border border-zinc-200 space-y-3.5">
+          <h2 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#007a91]">
+            {lang === 'ka' ? `${team.nameKa} — მოთამაშეები` : `${team.nameEn} — Players`}
+          </h2>
           <div className="flex flex-wrap gap-2">
             {teamPlayers.map((pl) => (
               <button
                 key={pl.slug}
+                type="button"
                 onClick={() => navigate(`/player/${pl.slug}`)}
-                className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-semibold flex items-center space-x-2 transition"
+                className="px-3.5 py-2 rounded-xl bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 hover:border-zinc-400 text-zinc-900 text-xs font-semibold inline-flex items-center gap-2 transition"
               >
-                <span>{pl.nameKa} #{pl.number}</span>
-                <ArrowRight className="w-3 h-3 text-[#00e5ff]" />
+                <span>{lang === 'ka' ? pl.nameKa : pl.nameEn} #{pl.number}</span>
+                <ArrowRight className="w-3 h-3 text-[#007a91]" />
               </button>
             ))}
           </div>
-        </div>
+        </section>
       )}
 
       {/* Team Products Grid */}
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <span className="text-xs font-mono text-[#00e5ff] uppercase tracking-widest">INVENTORY</span>
-            <h2 className="text-xl font-extrabold text-white">
-              {team.nameKa}-ს ყველა ხელმისაწვდომი ფორმა
+      <section className="space-y-6">
+        <div className="flex items-end justify-between gap-4 pb-3 border-b border-zinc-200">
+          <div className="space-y-1">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#007a91]">
+              {lang === 'ka' ? 'მარაგი' : 'Inventory'}
+            </p>
+            <h2 className="text-xl sm:text-2xl font-extrabold text-zinc-950">
+              {lang === 'ka'
+                ? `${team.nameKa}-ს ყველა ხელმისაწვდომი ფორმა`
+                : `All Available ${team.nameEn} Kits`}
             </h2>
           </div>
-          <span className="text-xs font-mono text-slate-400">
-            {teamProducts.length} {lang === 'ka' ? 'მაისური მარაგშია' : 'items'}
+          <span className="text-xs font-medium text-zinc-500 tabular-nums shrink-0">
+            {teamProducts.length} {lang === 'ka' ? 'მაისური' : 'items'}
           </span>
         </div>
 
@@ -149,16 +155,20 @@ export const TeamLandingPage: React.FC<TeamLandingPageProps> = ({
             ))}
           </div>
         ) : (
-          <div className="p-12 text-center rounded-3xl bg-slate-900/50 border border-slate-800 space-y-3">
-            <p className="text-sm text-slate-300 font-semibold">
-              {team.nameKa} — ახალი მაისურების მიღება იგეგმება!
+          <div className="p-10 text-center rounded-2xl bg-white border border-zinc-200 space-y-2.5">
+            <p className="text-sm text-zinc-950 font-bold">
+              {lang === 'ka'
+                ? `${team.nameKa} — ახალი მაისურების მიღება იგეგმება`
+                : `${team.nameEn} — New Kits Arriving Soon`}
             </p>
-            <p className="text-xs text-slate-500">
-              დაგვიკავშირდით Instagram-ზე ან Messenger-ში წინასწარი შეკვეთისთვის.
+            <p className="text-xs text-zinc-600">
+              {lang === 'ka'
+                ? 'დაგვიკავშირდით Instagram-ზე ან Messenger-ში წინასწარი შეკვეთისთვის (14-15 დღე).'
+                : 'Message us on Instagram or Messenger to pre-order any kit (14-15 days).'}
             </p>
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 };

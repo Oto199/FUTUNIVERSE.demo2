@@ -1,25 +1,19 @@
 import React, { useState, useMemo } from 'react';
 import {
   SlidersHorizontal,
-  Search,
   X,
   RotateCcw,
-  Sparkles,
   Filter,
-  Shield,
-  Globe,
-  Flame,
-  Tag,
-  Percent,
   Clock,
   PackageCheck,
   Send,
   Instagram,
   ShieldCheck,
-  ArrowRight
+  ArrowRight,
+  Search
 } from 'lucide-react';
 import { promoLabel } from '../lib/promo';
-import { Product, PlayerInfo, TeamInfo, FilterState, Size, Category, KitType } from '../types';
+import { Product, PlayerInfo, TeamInfo, FilterState, Size } from '../types';
 import { ProductCard } from '../components/ProductCard';
 import { TOP_CLUBS, TOP_NATIONS } from '../data/teamsList';
 
@@ -37,7 +31,6 @@ interface ShopPageProps {
 
 export const ShopPage: React.FC<ShopPageProps> = ({
   products,
-  players,
   teams,
   navigate,
   lang,
@@ -278,151 +271,161 @@ export const ShopPage: React.FC<ShopPageProps> = ({
     filterState.isInStockOnly ||
     filterState.maxPrice < 500;
 
+  const selectClass =
+    'w-full bg-zinc-50 border border-zinc-300 rounded-xl px-3.5 py-2.5 text-xs text-zinc-900 font-medium focus:outline-none focus:border-zinc-950 focus:bg-white transition';
+
+  const toggleBtnClass = (active: boolean) =>
+    `px-3 py-2 rounded-xl text-xs font-semibold border transition text-left flex items-center justify-between ${
+      active
+        ? 'bg-zinc-950 text-white border-zinc-950'
+        : 'bg-zinc-50 text-zinc-700 border-zinc-200 hover:border-zinc-400 hover:bg-white'
+    }`;
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-      {/* Header Title & WC26 Toggle */}
-      <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-slate-950 via-[#12122b] to-slate-950 border border-slate-800 space-y-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <span className="text-xs font-mono font-bold text-[#00e5ff] uppercase tracking-widest">
-              FUT UNIVERSE CATALOG
-            </span>
-            <h1 className="text-2xl sm:text-4xl font-extrabold text-white mt-1">
-              {heading || (lang === 'ka' ? 'მაისურების სრული ბიბლიოთეკა' : 'Full Jersey Catalog')}
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-3xl leading-relaxed">
-              {intro ||
-                (lang === 'ka'
-                  ? 'გაფილტრეთ ნაკრები, მოთამაშე, კიტის ტიპი ან ზომა. ყველა მაისური ხელმისაწვდომია თბილისში.'
-                  : 'Filter by National Team, Player, Kit Type or Size. All items available in Tbilisi.')}
-            </p>
-          </div>
-
-          <div className="flex items-center space-x-3">
-            <button
-              onClick={() => setFilterState(prev => ({ ...prev, isWc26Only: !prev.isWc26Only }))}
-              className={`px-4 py-2 rounded-xl text-xs font-bold border transition flex items-center space-x-2 ${
-                filterState.isWc26Only
-                  ? 'bg-[#00e5ff] text-black border-[#00e5ff] shadow-lg shadow-cyan-500/20'
-                  : 'bg-slate-900 text-slate-300 border-slate-800 hover:border-[#00e5ff]/50'
-              }`}
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>{lang === 'ka' ? 'ახალი კოლექცია' : 'New Collection'}</span>
-            </button>
-
-            <button
-              onClick={() => setFilterState(prev => ({ ...prev, isNicheOnly: !prev.isNicheOnly }))}
-              className={`px-4 py-2 rounded-xl text-xs font-bold border transition flex items-center space-x-2 ${
-                filterState.isNicheOnly
-                  ? 'bg-indigo-600 text-white border-indigo-500 shadow-lg shadow-indigo-950/40'
-                  : 'bg-slate-900 text-slate-300 border-slate-800 hover:border-indigo-500/50'
-              }`}
-            >
-              <span>✨ {lang === 'ka' ? 'ექსკლუზიური არქივი' : 'Exclusive Archive'}</span>
-            </button>
-          </div>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
+      {/* Editorial Catalog Header */}
+      <header className="pb-6 border-b border-zinc-200 flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#007a91]">
+            FUT Universe Catalog
+          </p>
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-zinc-950">
+            {heading || (lang === 'ka' ? 'მაისურების კატალოგი' : 'Full Jersey Catalog')}
+          </h1>
+          <p className="text-sm text-zinc-600 max-w-2xl leading-relaxed">
+            {intro ||
+              (lang === 'ka'
+                ? 'გაფილტრეთ კლუბის, ნაკრების, ფორმის ტიპის ან ზომის მიხედვით. ყველა მაისური ხელმისაწვდომია თბილისში.'
+                : 'Filter by club, national team, kit type, or size. Ready for fast delivery in Tbilisi.')}
+          </p>
         </div>
-      </div>
+
+        <div className="text-xs font-medium text-zinc-500 tabular-nums shrink-0">
+          {lang === 'ka'
+            ? `სულ ${filteredProducts.length} მაისური`
+            : `${filteredProducts.length} jerseys shown`}
+        </div>
+      </header>
 
       {/* Main Layout: Sidebar Filters + Products Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-        {/* Mobile Filter Toggle */}
-        <div className="lg:hidden flex items-center justify-between p-4 bg-slate-900 border border-slate-800 rounded-2xl">
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 items-start">
+        {/* Mobile Filter Trigger */}
+        <div className="lg:hidden flex items-center justify-between px-4 py-3 bg-white border border-zinc-200 rounded-2xl">
           <button
-            onClick={() => setIsMobileFilterOpen(!isMobileFilterOpen)}
-            className="flex items-center space-x-2 text-sm font-bold text-[#00e5ff]"
+            type="button"
+            onClick={() => setIsMobileFilterOpen(true)}
+            className="flex items-center gap-2 text-sm font-semibold text-zinc-950"
           >
-            <SlidersHorizontal className="w-4 h-4" />
-            <span>{lang === 'ka' ? 'ფილტრების გახსნა' : 'Open Filters'} ({filteredProducts.length})</span>
+            <SlidersHorizontal className="w-4 h-4 text-[#007a91]" />
+            <span>
+              {lang === 'ka' ? 'ფილტრები' : 'Filters'} ({filteredProducts.length})
+            </span>
           </button>
           {hasActiveFilters && (
-            <button onClick={resetFilters} className="text-xs text-red-400 underline">
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="text-xs font-medium text-zinc-500 hover:text-zinc-950 underline"
+            >
               {lang === 'ka' ? 'გასუფთავება' : 'Reset'}
             </button>
           )}
         </div>
 
-        {/* Sidebar Filters (Desktop & Mobile Drawer) */}
+        {/* Sidebar Filters (Desktop sticky card & Mobile full-screen sheet) */}
         <aside
-          className={`lg:block ${
-            isMobileFilterOpen ? 'block fixed inset-0 z-50 bg-[#0a0a0f] p-6 overflow-y-auto' : 'hidden'
-          } space-y-6 lg:static`}
+          className={`${
+            isMobileFilterOpen
+              ? 'fixed inset-0 z-50 bg-white p-6 overflow-y-auto'
+              : 'hidden lg:block bg-white border border-zinc-200 rounded-2xl p-5 lg:sticky lg:top-24'
+          } space-y-5`}
         >
-          <div className="flex items-center justify-between pb-4 border-b border-slate-800">
-            <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center space-x-2">
-              <Filter className="w-4 h-4 text-[#00e5ff]" />
-              <span>{lang === 'ka' ? 'კომბინირებული ფილტრები' : 'Combinable Filters'}</span>
-            </h3>
-            {isMobileFilterOpen && (
-              <button onClick={() => setIsMobileFilterOpen(false)} className="p-1 text-slate-400">
-                <X className="w-5 h-5" />
-              </button>
-            )}
-            {hasActiveFilters && (
-              <button
-                onClick={resetFilters}
-                className="text-xs text-slate-400 hover:text-red-400 flex items-center space-x-1 transition"
-              >
-                <RotateCcw className="w-3 h-3" />
-                <span>{lang === 'ka' ? 'გასუფთავება' : 'Reset'}</span>
-              </button>
-            )}
-          </div>
-
-          {/* 1. Search Bar */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-mono font-bold text-slate-400 uppercase">{lang === 'ka' ? 'ძებნა' : 'Search'}</label>
-            <div className="relative">
-              <input
-                type="text"
-                placeholder={lang === 'ka' ? 'ვირცი, მეინუ, ვალვერდე, ზიდანი...' : 'Search player or team...'}
-                value={filterState.searchQuery}
-                onChange={(e) => setFilterState(prev => ({ ...prev, searchQuery: e.target.value }))}
-                className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-[#00e5ff]"
-              />
-              {filterState.searchQuery && (
+          <div className="flex items-center justify-between pb-3.5 border-b border-zinc-200">
+            <h2 className="text-xs font-bold text-zinc-950 uppercase tracking-wider flex items-center gap-2">
+              <Filter className="w-3.5 h-3.5 text-[#007a91]" />
+              <span>{lang === 'ka' ? 'ფილტრები' : 'Filters'}</span>
+            </h2>
+            <div className="flex items-center gap-3">
+              {hasActiveFilters && (
                 <button
-                  onClick={() => setFilterState(prev => ({ ...prev, searchQuery: '' }))}
-                  className="absolute right-2.5 top-2.5 text-slate-500 hover:text-white"
+                  type="button"
+                  onClick={resetFilters}
+                  className="text-xs font-medium text-zinc-500 hover:text-zinc-950 flex items-center gap-1 transition"
                 >
-                  <X className="w-4 h-4" />
+                  <RotateCcw className="w-3 h-3" />
+                  <span>{lang === 'ka' ? 'გასუფთავება' : 'Reset'}</span>
+                </button>
+              )}
+              {isMobileFilterOpen && (
+                <button
+                  type="button"
+                  onClick={() => setIsMobileFilterOpen(false)}
+                  className="p-1 text-zinc-500 hover:text-zinc-950"
+                  aria-label="Close filters"
+                >
+                  <X className="w-5 h-5" />
                 </button>
               )}
             </div>
           </div>
 
-          {/* 2. Team / Club Selector (Clubs like Liverpool, Real Madrid, Barcelona, etc.) */}
+          {/* 1. Search Bar */}
           <div className="space-y-1.5">
-            <label className="text-xs font-mono font-bold text-[#00e5ff] uppercase flex items-center space-x-1.5">
-              <Shield className="w-3.5 h-3.5" />
-              <span>{lang === 'ka' ? 'გუნდი / კლუბი (Team / Club)' : 'By Team or Club'}</span>
+            <label className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
+              {lang === 'ka' ? 'ძებნა' : 'Search'}
+            </label>
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                placeholder={lang === 'ka' ? 'მოთამაშე ან გუნდი...' : 'Player or team...'}
+                value={filterState.searchQuery}
+                onChange={(e) => setFilterState(prev => ({ ...prev, searchQuery: e.target.value }))}
+                className="w-full bg-zinc-50 border border-zinc-300 rounded-xl pl-9 pr-8 py-2.5 text-xs text-zinc-950 placeholder-zinc-400 focus:outline-none focus:border-zinc-950 focus:bg-white transition"
+              />
+              {filterState.searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setFilterState(prev => ({ ...prev, searchQuery: '' }))}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-900"
+                  aria-label="Clear search"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* 2. Team / Club Selector */}
+          <div className="space-y-1.5">
+            <label className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
+              {lang === 'ka' ? 'გუნდი / კლუბი' : 'Club or Team'}
             </label>
             <select
               value={filterState.club}
               onChange={(e) => setFilterState(prev => ({ ...prev, club: e.target.value }))}
-              className="w-full bg-slate-900 border border-cyan-500/40 focus:border-[#00e5ff] rounded-xl px-3.5 py-2.5 text-xs text-white font-bold focus:outline-none"
+              className={selectClass}
             >
-              <option value="all">{lang === 'ka' ? '⚽ ყველა გუნდი და კლუბი (All Teams & Clubs)' : '⚽ All Teams & Clubs'}</option>
-              
-              <optgroup label="🏆 TOP CLUBS (პოპულარული კლუბები)">
+              <option value="all">{lang === 'ka' ? 'ყველა კლუბი და გუნდი' : 'All Clubs & Teams'}</option>
+
+              <optgroup label={lang === 'ka' ? 'პოპულარული კლუბები' : 'Top Clubs'}>
                 {TOP_CLUBS.map((c) => (
                   <option key={c.slug} value={c.slug}>
-                    {c.nameKa} ({c.nameEn})
+                    {lang === 'ka' ? `${c.nameKa} (${c.nameEn})` : c.nameEn}
                   </option>
                 ))}
               </optgroup>
 
-              <optgroup label="🌍 NATIONAL TEAMS (ნაკრებები)">
+              <optgroup label={lang === 'ka' ? 'ეროვნული ნაკრებები' : 'National Teams'}>
                 {TOP_NATIONS.map((n) => (
                   <option key={n.slug} value={n.slug}>
-                    {n.nameKa} ({n.nameEn})
+                    {lang === 'ka' ? `${n.nameKa} (${n.nameEn})` : n.nameEn}
                   </option>
                 ))}
               </optgroup>
 
               {uniqueClubs.filter(uc => !TOP_CLUBS.some(tc => tc.nameKa === uc || tc.nameEn === uc)).length > 0 && (
-                <optgroup label="📌 OTHER CLUBS (სხვა კლუბები)">
+                <optgroup label={lang === 'ka' ? 'სხვა კლუბები' : 'Other Clubs'}>
                   {uniqueClubs
                     .filter(uc => !TOP_CLUBS.some(tc => tc.nameKa === uc || tc.nameEn === uc))
                     .map((club) => (
@@ -435,34 +438,33 @@ export const ShopPage: React.FC<ShopPageProps> = ({
             </select>
           </div>
 
-          {/* 3. Nationality / National Team Selector (France, Portugal, Georgia, Argentina, Brazil, etc.) */}
+          {/* 3. Nationality / National Team Selector */}
           <div className="space-y-1.5">
-            <label className="text-xs font-mono font-bold text-[#00e5ff] uppercase flex items-center space-x-1.5">
-              <Globe className="w-3.5 h-3.5" />
-              <span>{lang === 'ka' ? 'ეროვნება / ეროვნული ნაკრები (Nationality / National Team)' : 'By Nationality or National Team'}</span>
+            <label className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
+              {lang === 'ka' ? 'ეროვნული ნაკრები' : 'National Team'}
             </label>
             <select
               value={filterState.nationalTeam}
               onChange={(e) => setFilterState(prev => ({ ...prev, nationalTeam: e.target.value }))}
-              className="w-full bg-slate-900 border border-cyan-500/40 focus:border-[#00e5ff] rounded-xl px-3.5 py-2.5 text-xs text-white font-bold focus:outline-none"
+              className={selectClass}
             >
-              <option value="all">{lang === 'ka' ? '🌍 ყველა ეროვნება და ნაკრები (All Nationalities)' : '🌍 All Nationalities & Teams'}</option>
-              
-              <optgroup label="🌍 POPULAR NATIONAL TEAMS (ეროვნული ნაკრებები)">
+              <option value="all">{lang === 'ka' ? 'ყველა ნაკრები' : 'All National Teams'}</option>
+
+              <optgroup label={lang === 'ka' ? 'ნაკრებები' : 'Popular National Teams'}>
                 {TOP_NATIONS.map((n) => (
                   <option key={n.slug} value={n.slug}>
-                    {n.flagEmoji ? `${n.flagEmoji} ` : ''}{n.nameKa} ({n.nameEn})
+                    {lang === 'ka' ? `${n.nameKa} (${n.nameEn})` : n.nameEn}
                   </option>
                 ))}
               </optgroup>
 
               {teams.filter(t => !TOP_NATIONS.some(tn => tn.slug === t.slug || tn.nameKa === t.nameKa)).length > 0 && (
-                <optgroup label="📌 OTHER NATIONAL TEAMS (სხვა ნაკრებები)">
+                <optgroup label={lang === 'ka' ? 'სხვა ნაკრებები' : 'Other National Teams'}>
                   {teams
                     .filter(t => !TOP_NATIONS.some(tn => tn.slug === t.slug || tn.nameKa === t.nameKa))
                     .map((t) => (
                       <option key={t.slug} value={t.slug}>
-                        {t.flagEmoji ? `${t.flagEmoji} ` : ''}{t.nameKa} ({t.nameEn})
+                        {lang === 'ka' ? `${t.nameKa} (${t.nameEn})` : t.nameEn}
                       </option>
                     ))}
                 </optgroup>
@@ -472,99 +474,94 @@ export const ShopPage: React.FC<ShopPageProps> = ({
 
           {/* 4. Kit Type Filter */}
           <div className="space-y-1.5">
-            <label className="text-xs font-mono font-bold text-[#00e5ff] uppercase flex items-center space-x-1">
-              <span>{lang === 'ka' ? 'ფორმის ტიპი (Kit Type)' : 'Kit Type'}</span>
+            <label className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
+              {lang === 'ka' ? 'ფორმის ტიპი' : 'Kit Type'}
             </label>
             <select
               value={filterState.kitType}
               onChange={(e) => setFilterState(prev => ({ ...prev, kitType: e.target.value }))}
-              className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-slate-100 font-bold focus:outline-none focus:border-[#00e5ff]"
+              className={selectClass}
             >
-              <option value="all">{lang === 'ka' ? '👕 ყველა ფორმის ტიპი (All Kit Types)' : '👕 All Kit Types'}</option>
-              <option value="Home">🏠 Home (საშინაო ფორმა)</option>
-              <option value="Away">✈️ Away (საგარეო ფორმა)</option>
-              <option value="Third">✨ Third (მესამე ფორმა)</option>
-              <option value="Goalkeeper">🧤 Goalkeeper (მეკარის ფორმა)</option>
-              <option value="Retro">📜 Retro Classic (რეტრო კოლექცია)</option>
-              <option value="Player Version">⚡ Player Version (პროფესიონალური)</option>
-              <option value="Fan Version">👥 Fan Version (ფან ვერსია)</option>
-              <option value="Special">🏆 Special / UCL Final (სპეციალური)</option>
+              <option value="all">{lang === 'ka' ? 'ყველა ფორმის ტიპი' : 'All Kit Types'}</option>
+              <option value="Home">{lang === 'ka' ? 'საშინაო (Home)' : 'Home'}</option>
+              <option value="Away">{lang === 'ka' ? 'საგარეო (Away)' : 'Away'}</option>
+              <option value="Third">{lang === 'ka' ? 'მესამე (Third)' : 'Third'}</option>
+              <option value="Goalkeeper">{lang === 'ka' ? 'მეკარის (Goalkeeper)' : 'Goalkeeper'}</option>
+              <option value="Retro">{lang === 'ka' ? 'რეტრო (Retro Classic)' : 'Retro Classic'}</option>
+              <option value="Player Version">{lang === 'ka' ? 'პროფესიონალური (Player Version)' : 'Player Version'}</option>
+              <option value="Fan Version">{lang === 'ka' ? 'ფან ვერსია (Fan Version)' : 'Fan Version'}</option>
+              <option value="Special">{lang === 'ka' ? 'სპეციალური / UCL Final' : 'Special / UCL Final'}</option>
             </select>
           </div>
 
-          {/* Special Deals & Collections Section */}
-          <div className="space-y-2 pt-2 border-t border-slate-800">
-            <label className="text-xs font-mono font-bold text-[#00e5ff] uppercase flex items-center space-x-1.5">
-              <Flame className="w-3.5 h-3.5 text-white" />
-              <span>{lang === 'ka' ? 'შეთავაზებები & კოლექციები' : 'Deals & Collections'}</span>
+          {/* 5. Collections & Availability */}
+          <div className="space-y-2 pt-3 border-t border-zinc-200">
+            <label className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider block">
+              {lang === 'ka' ? 'კოლექციები' : 'Collections'}
             </label>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="flex flex-col gap-1.5">
               <button
                 type="button"
                 onClick={() => setFilterState(prev => ({ ...prev, isOnSaleOnly: !prev.isOnSaleOnly }))}
-                className={`px-3 py-2 rounded-xl text-xs font-bold border transition flex items-center justify-center space-x-1.5 ${
-                  filterState.isOnSaleOnly
-                    ? 'bg-white text-black border-white font-extrabold shadow-md shadow-white/10'
-                    : 'bg-slate-900 text-slate-300 border-slate-800 hover:border-white/40'
-                }`}
+                className={toggleBtnClass(filterState.isOnSaleOnly)}
               >
-                <Percent className="w-3.5 h-3.5 text-[#00e5ff]" />
                 <span>{promoLabel(lang)}</span>
+                {filterState.isOnSaleOnly && <span className="text-[10px] opacity-80">✓</span>}
               </button>
 
               <button
                 type="button"
                 onClick={() => setFilterState(prev => ({ ...prev, isWc26Only: !prev.isWc26Only }))}
-                className={`px-3 py-2 rounded-xl text-xs font-bold border transition flex items-center justify-center space-x-1.5 ${
-                  filterState.isWc26Only
-                    ? 'bg-[#00e5ff] text-black border-[#00e5ff] shadow-md shadow-cyan-500/20'
-                    : 'bg-slate-900 text-slate-300 border-slate-800 hover:border-[#00e5ff]/50'
-                }`}
+                className={toggleBtnClass(filterState.isWc26Only)}
               >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>{lang === 'ka' ? '🏆 WC 2026' : '🏆 WC 2026'}</span>
+                <span>{lang === 'ka' ? 'ახალი კოლექცია (WC 2026)' : 'New Collection (WC 2026)'}</span>
+                {filterState.isWc26Only && <span className="text-[10px] opacity-80">✓</span>}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setFilterState(prev => ({ ...prev, isNicheOnly: !prev.isNicheOnly }))}
+                className={toggleBtnClass(filterState.isNicheOnly)}
+              >
+                <span>{lang === 'ka' ? 'ექსკლუზიური არქივი' : 'Exclusive Archive'}</span>
+                {filterState.isNicheOnly && <span className="text-[10px] opacity-80">✓</span>}
               </button>
 
               <button
                 type="button"
                 onClick={() => setFilterState(prev => ({ ...prev, isFeaturedOnly: !prev.isFeaturedOnly }))}
-                className={`px-3 py-2 rounded-xl text-xs font-bold border transition flex items-center justify-center space-x-1.5 ${
-                  filterState.isFeaturedOnly
-                    ? 'bg-purple-600 text-white border-purple-400 shadow-md shadow-purple-900/30'
-                    : 'bg-slate-900 text-slate-300 border-slate-800 hover:border-purple-500/50'
-                }`}
+                className={toggleBtnClass(filterState.isFeaturedOnly)}
               >
-                <span>⭐ {lang === 'ka' ? 'პოპულარული' : 'Featured'}</span>
+                <span>{lang === 'ka' ? 'პოპულარული' : 'Featured'}</span>
+                {filterState.isFeaturedOnly && <span className="text-[10px] opacity-80">✓</span>}
               </button>
 
               <button
                 type="button"
                 onClick={() => setFilterState(prev => ({ ...prev, isInStockOnly: !prev.isInStockOnly }))}
-                className={`px-3 py-2 rounded-xl text-xs font-bold border transition flex items-center justify-center space-x-1.5 ${
-                  filterState.isInStockOnly
-                    ? 'bg-emerald-600 text-white border-emerald-400 shadow-md shadow-emerald-900/30'
-                    : 'bg-slate-900 text-slate-300 border-slate-800 hover:border-emerald-500/50'
-                }`}
+                className={toggleBtnClass(filterState.isInStockOnly)}
               >
-                <span>📦 {lang === 'ka' ? 'მარაგშია' : 'In Stock'}</span>
+                <span>{lang === 'ka' ? 'მხოლოდ მარაგშია' : 'In Stock Only'}</span>
+                {filterState.isInStockOnly && <span className="text-[10px] opacity-80">✓</span>}
               </button>
             </div>
           </div>
 
-          {/* 7. Size Filter */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-mono font-bold text-slate-400 uppercase">
-              {lang === 'ka' ? 'ზომა (Size)' : 'By Size'}
+          {/* 6. Size Filter */}
+          <div className="space-y-2 pt-3 border-t border-zinc-200">
+            <label className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider block">
+              {lang === 'ka' ? 'ზომა' : 'Size'}
             </label>
             <div className="flex flex-wrap gap-1.5">
               {['all', 'S', 'M', 'L', 'XL', 'XXL', 'Kids'].map((sz) => (
                 <button
                   key={sz}
+                  type="button"
                   onClick={() => setFilterState(prev => ({ ...prev, size: sz }))}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
                     filterState.size === sz
-                      ? 'bg-[#00e5ff] text-black shadow-md shadow-cyan-500/30'
-                      : 'bg-slate-900 text-slate-300 border border-slate-800 hover:border-slate-700'
+                      ? 'bg-zinc-950 text-white border-zinc-950'
+                      : 'bg-zinc-50 text-zinc-700 border-zinc-200 hover:border-zinc-400 hover:bg-white'
                   }`}
                 >
                   {sz === 'all' ? (lang === 'ka' ? 'ყველა' : 'All') : sz}
@@ -573,11 +570,13 @@ export const ShopPage: React.FC<ShopPageProps> = ({
             </div>
           </div>
 
-          {/* 8. Price Range Slider */}
-          <div className="space-y-2">
-            <div className="flex justify-between items-center text-xs text-slate-400">
-              <span className="font-mono font-bold uppercase">{lang === 'ka' ? 'მაქს. ფასი' : 'Max Price'}</span>
-              <span className="font-mono text-[#00e5ff] font-bold">{filterState.maxPrice} ₾</span>
+          {/* 7. Price Range Slider */}
+          <div className="space-y-2 pt-3 border-t border-zinc-200">
+            <div className="flex justify-between items-center text-xs">
+              <span className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
+                {lang === 'ka' ? 'მაქს. ფასი' : 'Max Price'}
+              </span>
+              <span className="font-bold text-zinc-950 tabular-nums">{filterState.maxPrice} ₾</span>
             </div>
             <input
               type="range"
@@ -586,14 +585,15 @@ export const ShopPage: React.FC<ShopPageProps> = ({
               step="10"
               value={filterState.maxPrice}
               onChange={(e) => setFilterState(prev => ({ ...prev, maxPrice: Number(e.target.value) }))}
-              className="w-full accent-[#00e5ff] cursor-pointer"
+              className="w-full accent-zinc-950 cursor-pointer"
             />
           </div>
 
           {isMobileFilterOpen && (
             <button
+              type="button"
               onClick={() => setIsMobileFilterOpen(false)}
-              className="w-full py-3 rounded-xl bg-[#00e5ff] text-black font-extrabold text-sm"
+              className="w-full py-3 rounded-xl bg-zinc-950 text-white font-semibold text-sm"
             >
               {lang === 'ka' ? 'შედეგების ნახვა' : 'Apply Filters'} ({filteredProducts.length})
             </button>
@@ -602,76 +602,20 @@ export const ShopPage: React.FC<ShopPageProps> = ({
 
         {/* Main Product Grid Column */}
         <main className="lg:col-span-3 space-y-6">
-          {/* Top Bar: Active Tags & Quick Filter Pills & Sort */}
-          <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="text-xs text-slate-300 font-medium mr-1">
-                <span>{lang === 'ka' ? 'ნაპოვნია' : 'Found'} </span>
-                <strong className="text-[#00e5ff] font-mono text-sm">{filteredProducts.length}</strong>
-                <span> {lang === 'ka' ? 'ნივთი' : 'items'}</span>
-              </div>
-
-              {/* Quick Filters Pill Bar (Left to Sorting) */}
-              <div className="flex flex-wrap items-center gap-1.5 border-l border-slate-800 pl-3">
-                <button
-                  type="button"
-                  onClick={() => setFilterState(p => ({ ...p, isOnSaleOnly: !p.isOnSaleOnly }))}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold border transition flex items-center space-x-1 ${
-                    filterState.isOnSaleOnly
-                      ? 'bg-white text-black border-white font-extrabold shadow-sm'
-                      : 'bg-[#0a0a0f] text-slate-300 border-slate-800 hover:border-white/40'
-                  }`}
-                >
-                  <Percent className="w-3 h-3 text-[#00e5ff]" />
-                  <span>{promoLabel(lang)}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setFilterState(p => ({ ...p, isWc26Only: !p.isWc26Only }))}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold border transition flex items-center space-x-1 ${
-                    filterState.isWc26Only
-                      ? 'bg-[#00e5ff] text-black border-[#00e5ff] shadow-sm'
-                      : 'bg-[#0a0a0f] text-slate-300 border-slate-800 hover:border-[#00e5ff]/50'
-                  }`}
-                >
-                  <Sparkles className="w-3 h-3" />
-                  <span>{lang === 'ka' ? '🏆 WC26' : '🏆 WC26'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setFilterState(p => ({ ...p, isFeaturedOnly: !p.isFeaturedOnly }))}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold border transition flex items-center space-x-1 ${
-                    filterState.isFeaturedOnly
-                      ? 'bg-purple-600 text-white border-purple-400 shadow-sm'
-                      : 'bg-[#0a0a0f] text-slate-300 border-slate-800 hover:border-purple-500/50'
-                  }`}
-                >
-                  <span>⭐ {lang === 'ka' ? 'პოპულარული' : 'Featured'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setFilterState(p => ({ ...p, isInStockOnly: !p.isInStockOnly }))}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold border transition flex items-center space-x-1 ${
-                    filterState.isInStockOnly
-                      ? 'bg-emerald-600 text-white border-emerald-400 shadow-sm'
-                      : 'bg-[#0a0a0f] text-slate-300 border-slate-800 hover:border-emerald-500/50'
-                  }`}
-                >
-                  <span>📦 {lang === 'ka' ? 'მარაგშია' : 'In Stock'}</span>
-                </button>
-              </div>
+          {/* Clean Toolbar: Count + Sort */}
+          <div className="px-4 py-3 rounded-2xl bg-white border border-zinc-200 flex flex-wrap items-center justify-between gap-3">
+            <div className="text-xs text-zinc-600 font-medium">
+              <span>{lang === 'ka' ? 'ნაპოვნია ' : 'Showing '}</span>
+              <strong className="text-zinc-950 font-bold tabular-nums">{filteredProducts.length}</strong>
+              <span>{lang === 'ka' ? ' ნივთი' : ' items'}</span>
             </div>
 
-            {/* Sorting Dropdown */}
-            <div className="flex items-center space-x-2 text-xs self-end md:self-auto">
-              <span className="text-slate-400 font-medium">{lang === 'ka' ? 'სორტირება:' : 'Sort:'}</span>
+            <div className="flex items-center gap-2 text-xs">
+              <span className="text-zinc-500 font-medium">{lang === 'ka' ? 'სორტირება:' : 'Sort:'}</span>
               <select
                 value={filterState.sortBy}
-                onChange={(e) => setFilterState(prev => ({ ...prev, sortBy: e.target.value as any }))}
-                className="bg-[#0a0a0f] border border-slate-800 text-slate-200 font-bold rounded-lg px-3 py-1.5 focus:outline-none focus:border-[#00e5ff]"
+                onChange={(e) => setFilterState(prev => ({ ...prev, sortBy: e.target.value as FilterState['sortBy'] }))}
+                className="bg-zinc-50 border border-zinc-300 text-zinc-900 font-semibold rounded-lg px-3 py-1.5 focus:outline-none focus:border-zinc-950"
               >
                 <option value="newest">{lang === 'ka' ? 'ახალი დამატებული' : 'Newest'}</option>
                 <option value="price-asc">{lang === 'ka' ? 'ფასი: დაბლიდან მაღლა' : 'Price: Low to High'}</option>
@@ -681,69 +625,121 @@ export const ShopPage: React.FC<ShopPageProps> = ({
             </div>
           </div>
 
-          {/* Active Filter Badges */}
+          {/* Active Removable Filter Chips */}
           {hasActiveFilters && (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs text-slate-500 font-mono">{lang === 'ka' ? 'აქტიური ფილტრები:' : 'Active:'}</span>
+              <span className="text-xs text-zinc-500 font-medium">
+                {lang === 'ka' ? 'აქტიური:' : 'Active:'}
+              </span>
               {filterState.isOnSaleOnly && (
-                <span className="px-2.5 py-1 rounded-full bg-white/10 text-xs text-white border border-white/30 flex items-center space-x-1 font-bold">
+                <button
+                  type="button"
+                  onClick={() => setFilterState(p => ({ ...p, isOnSaleOnly: false }))}
+                  className="px-2.5 py-1 rounded-lg bg-zinc-950 text-xs text-white flex items-center gap-1.5 font-medium"
+                >
                   <span>{promoLabel(lang)}</span>
-                  <button onClick={() => setFilterState(p => ({ ...p, isOnSaleOnly: false }))}><X className="w-3 h-3" /></button>
-                </span>
+                  <X className="w-3 h-3" />
+                </button>
               )}
               {filterState.nationalTeam !== 'all' && (
-                <span className="px-2.5 py-1 rounded-full bg-slate-800 text-xs text-[#00e5ff] border border-slate-700 flex items-center space-x-1">
+                <button
+                  type="button"
+                  onClick={() => setFilterState(p => ({ ...p, nationalTeam: 'all' }))}
+                  className="px-2.5 py-1 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-xs text-zinc-900 border border-zinc-300 flex items-center gap-1.5 font-medium"
+                >
                   <span>{filterState.nationalTeam}</span>
-                  <button onClick={() => setFilterState(p => ({ ...p, nationalTeam: 'all' }))}><X className="w-3 h-3" /></button>
-                </span>
+                  <X className="w-3 h-3" />
+                </button>
               )}
               {filterState.club !== 'all' && (
-                <span className="px-2.5 py-1 rounded-full bg-slate-800 text-xs text-[#00e5ff] border border-slate-700 flex items-center space-x-1">
+                <button
+                  type="button"
+                  onClick={() => setFilterState(p => ({ ...p, club: 'all' }))}
+                  className="px-2.5 py-1 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-xs text-zinc-900 border border-zinc-300 flex items-center gap-1.5 font-medium"
+                >
                   <span>{filterState.club}</span>
-                  <button onClick={() => setFilterState(p => ({ ...p, club: 'all' }))}><X className="w-3 h-3" /></button>
-                </span>
+                  <X className="w-3 h-3" />
+                </button>
               )}
               {filterState.player !== 'all' && (
-                <span className="px-2.5 py-1 rounded-full bg-slate-800 text-xs text-[#00e5ff] border border-slate-700 flex items-center space-x-1">
+                <button
+                  type="button"
+                  onClick={() => setFilterState(p => ({ ...p, player: 'all' }))}
+                  className="px-2.5 py-1 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-xs text-zinc-900 border border-zinc-300 flex items-center gap-1.5 font-medium"
+                >
                   <span>{filterState.player}</span>
-                  <button onClick={() => setFilterState(p => ({ ...p, player: 'all' }))}><X className="w-3 h-3" /></button>
-                </span>
+                  <X className="w-3 h-3" />
+                </button>
               )}
               {filterState.kitType !== 'all' && (
-                <span className="px-2.5 py-1 rounded-full bg-slate-800 text-xs text-[#00e5ff] border border-slate-700 flex items-center space-x-1">
+                <button
+                  type="button"
+                  onClick={() => setFilterState(p => ({ ...p, kitType: 'all' }))}
+                  className="px-2.5 py-1 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-xs text-zinc-900 border border-zinc-300 flex items-center gap-1.5 font-medium"
+                >
                   <span>{filterState.kitType}</span>
-                  <button onClick={() => setFilterState(p => ({ ...p, kitType: 'all' }))}><X className="w-3 h-3" /></button>
-                </span>
+                  <X className="w-3 h-3" />
+                </button>
               )}
               {filterState.size !== 'all' && (
-                <span className="px-2.5 py-1 rounded-full bg-slate-800 text-xs text-[#00e5ff] border border-slate-700 flex items-center space-x-1">
-                  <span>Size {filterState.size}</span>
-                  <button onClick={() => setFilterState(p => ({ ...p, size: 'all' }))}><X className="w-3 h-3" /></button>
-                </span>
+                <button
+                  type="button"
+                  onClick={() => setFilterState(p => ({ ...p, size: 'all' }))}
+                  className="px-2.5 py-1 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-xs text-zinc-900 border border-zinc-300 flex items-center gap-1.5 font-medium"
+                >
+                  <span>{lang === 'ka' ? `ზომა ${filterState.size}` : `Size ${filterState.size}`}</span>
+                  <X className="w-3 h-3" />
+                </button>
               )}
               {filterState.isWc26Only && (
-                <span className="px-2.5 py-1 rounded-full bg-[#00e5ff]/20 text-xs text-[#00e5ff] border border-[#00e5ff]/40 flex items-center space-x-1 font-bold">
-                  <span>{lang === 'ka' ? '🏆 WC 2026' : '🏆 WC 2026'}</span>
-                  <button onClick={() => setFilterState(p => ({ ...p, isWc26Only: false }))}><X className="w-3 h-3" /></button>
-                </span>
+                <button
+                  type="button"
+                  onClick={() => setFilterState(p => ({ ...p, isWc26Only: false }))}
+                  className="px-2.5 py-1 rounded-lg bg-zinc-950 text-xs text-white flex items-center gap-1.5 font-medium"
+                >
+                  <span>WC 2026</span>
+                  <X className="w-3 h-3" />
+                </button>
               )}
               {filterState.isFeaturedOnly && (
-                <span className="px-2.5 py-1 rounded-full bg-purple-900/60 text-xs text-purple-300 border border-purple-500/40 flex items-center space-x-1 font-bold">
-                  <span>⭐ Featured</span>
-                  <button onClick={() => setFilterState(p => ({ ...p, isFeaturedOnly: false }))}><X className="w-3 h-3" /></button>
-                </span>
+                <button
+                  type="button"
+                  onClick={() => setFilterState(p => ({ ...p, isFeaturedOnly: false }))}
+                  className="px-2.5 py-1 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-xs text-zinc-900 border border-zinc-300 flex items-center gap-1.5 font-medium"
+                >
+                  <span>{lang === 'ka' ? 'პოპულარული' : 'Featured'}</span>
+                  <X className="w-3 h-3" />
+                </button>
               )}
               {filterState.isInStockOnly && (
-                <span className="px-2.5 py-1 rounded-full bg-emerald-900/60 text-xs text-emerald-300 border border-emerald-500/40 flex items-center space-x-1 font-bold">
-                  <span>📦 In Stock</span>
-                  <button onClick={() => setFilterState(p => ({ ...p, isInStockOnly: false }))}><X className="w-3 h-3" /></button>
-                </span>
+                <button
+                  type="button"
+                  onClick={() => setFilterState(p => ({ ...p, isInStockOnly: false }))}
+                  className="px-2.5 py-1 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-xs text-zinc-900 border border-zinc-300 flex items-center gap-1.5 font-medium"
+                >
+                  <span>{lang === 'ka' ? 'მარაგშია' : 'In Stock'}</span>
+                  <X className="w-3 h-3" />
+                </button>
               )}
               {filterState.isNicheOnly && (
-                <span className="px-2.5 py-1 rounded-full bg-indigo-900/60 text-xs text-indigo-300 border border-indigo-500/40 flex items-center space-x-1">
-                  <span>Niche Archive</span>
-                  <button onClick={() => setFilterState(p => ({ ...p, isNicheOnly: false }))}><X className="w-3 h-3" /></button>
-                </span>
+                <button
+                  type="button"
+                  onClick={() => setFilterState(p => ({ ...p, isNicheOnly: false }))}
+                  className="px-2.5 py-1 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-xs text-zinc-900 border border-zinc-300 flex items-center gap-1.5 font-medium"
+                >
+                  <span>{lang === 'ka' ? 'ექსკლუზიური არქივი' : 'Exclusive Archive'}</span>
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+              {filterState.maxPrice < 500 && (
+                <button
+                  type="button"
+                  onClick={() => setFilterState(p => ({ ...p, maxPrice: 500 }))}
+                  className="px-2.5 py-1 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-xs text-zinc-900 border border-zinc-300 flex items-center gap-1.5 font-medium tabular-nums"
+                >
+                  <span>≤ {filterState.maxPrice} ₾</span>
+                  <X className="w-3 h-3" />
+                </button>
               )}
             </div>
           )}
@@ -762,21 +758,21 @@ export const ShopPage: React.FC<ShopPageProps> = ({
                 ))}
               </div>
 
-              {/* Discovery Banner for Custom Orders */}
-              <div className="p-6 rounded-3xl bg-gradient-to-r from-[#0d0d1f] via-slate-900 to-[#0d0d1f] border border-cyan-500/30 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
-                <div className="flex items-center space-x-4">
-                  <div className="w-12 h-12 rounded-2xl bg-[#00e5ff]/10 border border-[#00e5ff]/30 flex items-center justify-center text-[#00e5ff] shrink-0">
-                    <Clock className="w-6 h-6" />
+              {/* Clean Custom Order Banner */}
+              <div className="p-6 rounded-2xl bg-white border border-zinc-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div className="flex items-start sm:items-center gap-4">
+                  <div className="w-11 h-11 rounded-xl bg-zinc-100 border border-zinc-200 flex items-center justify-center text-[#007a91] shrink-0">
+                    <Clock className="w-5 h-5" />
                   </div>
                   <div>
-                    <h4 className="text-sm sm:text-base font-black text-white">
+                    <h3 className="text-sm sm:text-base font-bold text-zinc-950">
                       {lang === 'ka'
-                        ? 'ვერ იპოვეთ სასურველი მაისური? ჩამოგიტანთ შეკვეთით 14-15 დღეში!'
-                        : "Can't find your desired jersey? We import any kit in 14-15 days!"}
-                    </h4>
-                    <p className="text-xs text-slate-400 mt-0.5">
+                        ? 'ვერ იპოვეთ სასურველი მაისური? ჩამოგიტანთ 14-15 დღეში'
+                        : "Can't find your jersey? We import any kit in 14-15 days"}
+                    </h3>
+                    <p className="text-xs text-zinc-600 mt-0.5">
                       {lang === 'ka'
-                        ? 'ნებისმიერი კლუბი, ნაკრები, რეტრო მოდელი და მოთამაშის ბეჭდვა ოფიციალური შრიფტით.'
+                        ? 'ნებისმიერი კლუბი, ნაკრები, რეტრო მოდელი და ოფიციალური ბეჭდვა.'
                         : 'Any club, national team, retro classic, and custom official player printing.'}
                     </p>
                   </div>
@@ -785,7 +781,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
                   href="https://www.instagram.com/futt_universe/"
                   target="_blank"
                   rel="noreferrer"
-                  className="shrink-0 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#00e5ff] to-cyan-400 text-black font-black text-xs hover:shadow-lg hover:shadow-cyan-500/30 transition flex items-center space-x-2 cursor-pointer"
+                  className="shrink-0 px-5 py-2.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 text-white font-semibold text-xs transition inline-flex items-center gap-2"
                 >
                   <Instagram className="w-4 h-4" />
                   <span>{lang === 'ka' ? 'შეკვეთა Instagram-ზე' : 'Order on Instagram'}</span>
@@ -794,86 +790,82 @@ export const ShopPage: React.FC<ShopPageProps> = ({
               </div>
             </div>
           ) : (
-            <div className="p-8 sm:p-12 text-center rounded-3xl bg-gradient-to-b from-[#12122b] via-slate-900 to-slate-950 border-2 border-cyan-500/40 shadow-2xl space-y-6 relative overflow-hidden">
-              {/* Background ambient glow */}
-              <div className="absolute -top-24 -right-24 w-64 h-64 bg-[#00e5ff]/10 rounded-full blur-3xl pointer-events-none" />
-              <div className="absolute -bottom-24 -left-24 w-64 h-64 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
+            <div className="p-8 sm:p-12 text-center rounded-2xl bg-white border border-zinc-200 space-y-6">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#007a91]">
+                {lang === 'ka' ? 'ინდივიდუალური შეკვეთა · 14-15 დღეში' : 'Custom Order Service · 14-15 Days'}
+              </p>
 
-              <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-[#00e5ff]/15 border border-[#00e5ff]/40 text-[#00e5ff] text-xs font-mono font-bold uppercase tracking-wider">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>{lang === 'ka' ? 'მაისურების ჩამოტანა შეკვეთით • 14-15 დღეში' : 'CUSTOM ORDER SERVICE • 14-15 DAYS'}</span>
-              </div>
-
-              <div className="space-y-3 max-w-xl mx-auto">
-                <h3 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+              <div className="space-y-2.5 max-w-xl mx-auto">
+                <h3 className="text-2xl sm:text-3xl font-extrabold text-zinc-950 tracking-tight">
                   {lang === 'ka'
-                    ? 'ვერ იპოვეთ სასურველი მაისური? ჩამოგიტანთ შეკვეთით!'
-                    : "Can't find the jersey you're looking for? We'll order it for you!"}
+                    ? 'ვერ იპოვეთ სასურველი მაისური? ჩამოგიტანთ შეკვეთით'
+                    : "Can't find the jersey you want? We'll order it for you"}
                 </h3>
-                <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+                <p className="text-sm text-zinc-600 leading-relaxed">
                   {lang === 'ka'
-                    ? 'FUT Universe-ში შეგიძლიათ შეუკვეთოთ მსოფლიოს ნებისმიერი კლუბის, ნაკრების თუ ისტორიული რეტრო სეზონის მაისური. ჩამოტანა ხდება სულ რაღაც 14-15 დღეში!'
-                    : 'At FUT Universe, you can order any club, national team, or historic retro classic jersey. Delivered straight to your hands in just 14-15 days!'}
+                    ? 'FUT Universe-ში შეგიძლიათ შეუკვეთოთ მსოფლიოს ნებისმიერი კლუბის, ნაკრების თუ ისტორიული რეტრო სეზონის მაისური. ჩამოტანა ხდება 14-15 დღეში.'
+                    : 'At FUT Universe, you can order any club, national team, or vintage retro jersey, delivered straight to Tbilisi in 14-15 days.'}
                 </p>
               </div>
 
-              {/* Highlights: 14-15 Days, Any Player/Retro, Guarantee */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl mx-auto text-left">
-                <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-1">
-                  <div className="flex items-center space-x-2 text-[#00e5ff] font-bold text-xs">
-                    <Clock className="w-4 h-4" />
+                <div className="p-4 rounded-xl bg-zinc-50 border border-zinc-200 space-y-1">
+                  <div className="flex items-center gap-2 text-zinc-950 font-bold text-xs">
+                    <Clock className="w-4 h-4 text-[#007a91]" />
                     <span>{lang === 'ka' ? '14-15 დღეში ჩამოტანა' : '14-15 Days Delivery'}</span>
                   </div>
-                  <p className="text-[11px] text-slate-400">
-                    {lang === 'ka' ? 'პირდაპირი საერთაშორისო რეისით თბილისში უმოკლეს ვადაში' : 'Express international transit straight to Tbilisi'}
+                  <p className="text-[11px] text-zinc-600">
+                    {lang === 'ka' ? 'სწრაფი საერთაშორისო რეისი პირდაპირ თბილისში' : 'Express international transit straight to Tbilisi'}
                   </p>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-1">
-                  <div className="flex items-center space-x-2 text-emerald-400 font-bold text-xs">
-                    <PackageCheck className="w-4 h-4" />
-                    <span>{lang === 'ka' ? 'ნებისმიერი გუნდი & მოთამაშე' : 'Any Club & Player'}</span>
+                <div className="p-4 rounded-xl bg-zinc-50 border border-zinc-200 space-y-1">
+                  <div className="flex items-center gap-2 text-zinc-950 font-bold text-xs">
+                    <PackageCheck className="w-4 h-4 text-[#007a91]" />
+                    <span>{lang === 'ka' ? 'ნებისმიერი გუნდი და მოთამაშე' : 'Any Club & Player'}</span>
                   </div>
-                  <p className="text-[11px] text-slate-400">
-                    {lang === 'ka' ? 'სასურველი სახელი, ნომერი, ოფიციალური პაჩები (S-4XL)' : 'Custom name, number, tournament sleeve patches (S-4XL)'}
+                  <p className="text-[11px] text-zinc-600">
+                    {lang === 'ka' ? 'სახელი, ნომერი და ოფიციალური პაჩები (S-4XL)' : 'Custom name, number, and tournament sleeve patches (S-4XL)'}
                   </p>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-1">
-                  <div className="flex items-center space-x-2 text-purple-400 font-bold text-xs">
-                    <ShieldCheck className="w-4 h-4" />
-                    <span>{lang === 'ka' ? '100% ხარისხის გარანტია' : '100% Quality Check'}</span>
+                <div className="p-4 rounded-xl bg-zinc-50 border border-zinc-200 space-y-1">
+                  <div className="flex items-center gap-2 text-zinc-950 font-bold text-xs">
+                    <ShieldCheck className="w-4 h-4 text-[#007a91]" />
+                    <span>{lang === 'ka' ? 'ხარისხის გარანტია' : 'Quality Checked'}</span>
                   </div>
-                  <p className="text-[11px] text-slate-400">
-                    {lang === 'ka' ? 'სუნთქვადი Dry-Fit ქსოვილი და ზომის დაზღვევა' : 'Premium breathable fabrics & hassle-free guarantee'}
+                  <p className="text-[11px] text-zinc-600">
+                    {lang === 'ka' ? 'სუნთქვადი Dry-Fit ქსოვილი და შემოწმებული ბეჭდვა' : 'Breathable fabrics and inspected official prints'}
                   </p>
                 </div>
               </div>
 
-              {/* Action Buttons */}
               <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
                 <a
                   href="https://www.instagram.com/futt_universe/"
                   target="_blank"
                   rel="noreferrer"
-                  className="px-6 py-3 rounded-2xl bg-gradient-to-r from-[#00e5ff] to-cyan-400 text-black font-extrabold text-xs sm:text-sm hover:shadow-lg hover:shadow-cyan-500/30 transition flex items-center space-x-2 cursor-pointer"
+                  className="px-6 py-3 rounded-xl bg-zinc-950 hover:bg-zinc-800 text-white font-semibold text-xs sm:text-sm transition inline-flex items-center gap-2"
                 >
                   <Instagram className="w-4 h-4" />
-                  <span>{lang === 'ka' ? 'მოგვწერეთ Instagram-ზე და შეუკვეთეთ' : 'Order via Instagram Direct'}</span>
+                  <span>{lang === 'ka' ? 'შეკვეთა Instagram-ზე' : 'Order via Instagram'}</span>
                 </a>
                 <button
+                  type="button"
                   onClick={() => navigate('/contact')}
-                  className="px-5 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-xs sm:text-sm transition flex items-center space-x-2 cursor-pointer"
+                  className="px-5 py-3 rounded-xl bg-white hover:bg-zinc-100 border border-zinc-300 text-zinc-900 font-semibold text-xs sm:text-sm transition inline-flex items-center gap-2"
                 >
-                  <Send className="w-4 h-4 text-cyan-400" />
+                  <Send className="w-4 h-4 text-[#007a91]" />
                   <span>{lang === 'ka' ? 'შეკვეთის ფორმა' : 'Order Form'}</span>
                 </button>
                 {hasActiveFilters && (
                   <button
+                    type="button"
                     onClick={resetFilters}
-                    className="px-4 py-3 rounded-2xl bg-transparent hover:bg-slate-800/60 text-slate-400 hover:text-white text-xs font-semibold transition cursor-pointer"
+                    className="px-4 py-3 rounded-xl text-zinc-600 hover:text-zinc-950 text-xs font-semibold transition inline-flex items-center gap-1.5"
                   >
-                    {lang === 'ka' ? 'ფილტრების გასუფთავება' : 'Reset Filters'}
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>{lang === 'ka' ? 'ფილტრების გასუფთავება' : 'Reset Filters'}</span>
                   </button>
                 )}
               </div>

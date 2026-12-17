@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { ArrowLeft, Calendar, Clock, MessageCircle, ArrowRight, Share2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { BlogPost, PlayerInfo, Product } from '../types';
 import { ProductCard } from '../components/ProductCard';
 import { sanitizeImageUrl, handleImageError } from '../lib/imageUtils';
@@ -30,7 +30,6 @@ export const BlogPostPage: React.FC<BlogPostPageProps> = ({
 
   if (!post) return null;
 
-  // Related players mentioned in article
   const relatedPlayers = players.filter(pl => post.relatedPlayerSlugs?.includes(pl.slug));
   const relatedProducts = products.filter(p =>
     post.relatedPlayerSlugs?.some(slug =>
@@ -40,12 +39,13 @@ export const BlogPostPage: React.FC<BlogPostPageProps> = ({
   ).slice(0, 3);
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-10">
       {/* Back link */}
       <div>
         <button
+          type="button"
           onClick={() => navigate('/journal')}
-          className="inline-flex items-center space-x-2 text-xs font-semibold text-slate-400 hover:text-[#00e5ff] transition"
+          className="inline-flex items-center gap-2 text-xs font-semibold text-zinc-600 hover:text-zinc-950 transition"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>{lang === 'ka' ? 'ჟურნალში დაბრუნება' : 'Back to Journal'}</span>
@@ -53,76 +53,87 @@ export const BlogPostPage: React.FC<BlogPostPageProps> = ({
       </div>
 
       {/* Article Header */}
-      <div className="space-y-4 text-center sm:text-left">
-        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 text-xs text-slate-400 font-mono">
-          <span className="text-[#00e5ff] font-bold">{post.publishDate}</span>
-          <span>•</span>
+      <header className="space-y-4">
+        <div className="flex flex-wrap items-center gap-2.5 text-xs text-zinc-500 font-medium tabular-nums">
+          <span className="text-[#007a91] font-semibold">{post.publishDate}</span>
+          <span className="text-zinc-300">·</span>
           <span>{formatDaysAgo(post.publishDate, lang)}</span>
-          <span>•</span>
-          <span>{post.author}</span>
+          <span className="text-zinc-300">·</span>
+          <span className="text-zinc-700">{post.author}</span>
         </div>
 
-        <h1 className="text-2xl sm:text-4xl font-extrabold text-white leading-tight">
+        <h1 className="text-3xl sm:text-4xl font-extrabold text-zinc-950 leading-tight tracking-tight">
           {lang === 'ka' ? post.titleKa : post.titleEn}
         </h1>
 
-        <p className="text-sm text-slate-300 italic border-l-2 border-[#00e5ff] pl-4">
+        <p className="text-sm sm:text-base text-zinc-600 leading-relaxed max-w-3xl">
           {lang === 'ka' ? post.excerptKa : post.excerptEn}
         </p>
-      </div>
+      </header>
 
-      {/* Cover Image / Poster */}
-      <div className="rounded-3xl overflow-hidden border border-slate-800 bg-[#090914] shadow-2xl flex items-center justify-center p-2 sm:p-4">
+      {/* Cover Image */}
+      <div className="rounded-2xl overflow-hidden border border-zinc-200 bg-zinc-100 flex items-center justify-center p-2 sm:p-4">
         <img
           src={sanitizeImageUrl(post.coverImage)}
-          alt={post.titleKa}
+          alt={lang === 'ka' ? post.titleKa : post.titleEn}
           onError={handleImageError}
-          className="max-h-[750px] w-auto max-w-full rounded-2xl object-contain shadow-2xl"
+          className="max-h-[720px] w-auto max-w-full rounded-xl object-contain"
           referrerPolicy="no-referrer"
         />
       </div>
 
       {/* Article Body Content */}
-      <div className="prose prose-invert max-w-none text-slate-200 text-sm leading-relaxed space-y-6">
-        <div className="whitespace-pre-line p-6 rounded-3xl bg-[#12122b]/80 border border-slate-800">
+      <div className="rounded-2xl bg-white border border-zinc-200 p-6 sm:p-8">
+        <div className="whitespace-pre-line text-zinc-800 text-sm sm:text-base leading-relaxed">
           {lang === 'ka' ? post.contentKa : post.contentEn}
         </div>
       </div>
 
-      {/* Internal SEO links to mentioned player landing pages */}
+      {/* Internal links to mentioned player landing pages */}
       {relatedPlayers.length > 0 && (
-        <div className="p-6 rounded-3xl bg-[#12122b] border border-slate-800 space-y-4">
-          <h3 className="text-xs font-mono font-bold text-[#00e5ff] uppercase tracking-wider">
-            {lang === 'ka' ? 'სტატიაში ნახსენები მოთამაშეების გვერდები' : 'Mentioned Player Pages'}
-          </h3>
+        <section className="p-6 rounded-2xl bg-white border border-zinc-200 space-y-4">
+          <h2 className="text-[11px] font-semibold text-[#007a91] uppercase tracking-[0.2em]">
+            {lang === 'ka' ? 'სტატიაში ნახსენები მოთამაშეები' : 'Mentioned Players'}
+          </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {relatedPlayers.map((pl) => (
-              <div
+              <button
                 key={pl.slug}
+                type="button"
                 onClick={() => navigate(`/player/${pl.slug}`)}
-                className="p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-[#00e5ff]/50 cursor-pointer flex items-center justify-between transition"
+                className="p-3 rounded-xl bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 hover:border-zinc-400 text-left flex items-center justify-between transition"
               >
-                <div className="flex items-center space-x-3">
-                  <img src={sanitizeImageUrl(pl.image)} alt={pl.nameKa} onError={handleImageError} className="w-9 h-9 rounded-full object-cover" referrerPolicy="no-referrer" />
-                  <div>
-                    <p className="text-xs font-bold text-white">{pl.nameKa} მაისური</p>
-                    <p className="text-[10px] text-[#00e5ff]">{pl.teamKa} #{pl.number}</p>
+                <div className="flex items-center gap-3 min-w-0">
+                  <img
+                    src={sanitizeImageUrl(pl.image)}
+                    alt={pl.nameKa}
+                    onError={handleImageError}
+                    className="w-9 h-9 rounded-full object-cover border border-zinc-200 shrink-0"
+                    referrerPolicy="no-referrer"
+                  />
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-zinc-950 truncate">
+                      {lang === 'ka' ? `${pl.nameKa} მაისური` : `${pl.nameEn} Jersey`}
+                    </p>
+                    <p className="text-[11px] text-[#007a91] font-medium truncate">
+                      {lang === 'ka' ? pl.teamKa : pl.teamEn} #{pl.number}
+                    </p>
                   </div>
                 </div>
-                <ArrowRight className="w-4 h-4 text-slate-500" />
-              </div>
+                <ArrowRight className="w-4 h-4 text-zinc-400 shrink-0" />
+              </button>
             ))}
           </div>
-        </div>
+        </section>
       )}
 
       {/* Mentioned Products Cards */}
       {relatedProducts.length > 0 && (
-        <div className="space-y-4 pt-4 border-t border-slate-800">
-          <h3 className="text-sm font-bold text-white">
+        <section className="space-y-5 pt-6 border-t border-zinc-200">
+          <h2 className="text-lg font-extrabold text-zinc-950">
             {lang === 'ka' ? 'შესაბამისი მაისურები მარაგში' : 'Matching Jerseys in Stock'}
-          </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
             {relatedProducts.map((p) => (
               <ProductCard
                 key={p.id}
@@ -132,7 +143,7 @@ export const BlogPostPage: React.FC<BlogPostPageProps> = ({
               />
             ))}
           </div>
-        </div>
+        </section>
       )}
     </div>
   );

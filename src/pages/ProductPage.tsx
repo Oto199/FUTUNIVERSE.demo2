@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { MessageCircle, ArrowLeft, ShieldCheck, Truck, Sparkles, Check, Share2, Info, ArrowRight, Instagram, Clock, Send, Gift } from 'lucide-react';
+import { MessageCircle, ArrowLeft, Truck, Share2, Info, Instagram, Clock, Send, Gift, Check, X } from 'lucide-react';
 import { Product, Size, PlayerInfo } from '../types';
 import { ProductCard } from '../components/ProductCard';
 import { handleImageError, sanitizeImageUrl } from '../lib/imageUtils';
@@ -57,21 +57,20 @@ export const ProductPage: React.FC<ProductPageProps> = ({
 
   if (!product) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-16 text-center space-y-6">
-        <div className="p-8 sm:p-12 rounded-3xl bg-gradient-to-b from-[#12122b] via-slate-900 to-slate-950 border-2 border-cyan-500/40 shadow-2xl space-y-6 relative overflow-hidden">
-          <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-[#00e5ff]/15 border border-[#00e5ff]/40 text-[#00e5ff] text-xs font-mono font-bold uppercase tracking-wider">
-            <Clock className="w-3.5 h-3.5" />
-            <span>{lang === 'ka' ? 'მაისურების ჩამოტანა შეკვეთით • 14-15 დღეში' : 'CUSTOM ORDERS • 14-15 DAYS'}</span>
-          </div>
+      <div className="max-w-3xl mx-auto px-4 py-16 text-center">
+        <div className="p-8 sm:p-12 rounded-2xl bg-white border border-zinc-200 space-y-6">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#007a91]">
+            {lang === 'ka' ? 'ინდივიდუალური შეკვეთა · 14-15 დღეში' : 'Custom Orders · 14-15 Days'}
+          </p>
 
-          <div className="space-y-3 max-w-lg mx-auto">
-            <h2 className="text-2xl sm:text-3xl font-black text-white">
-              {lang === 'ka' ? 'ეს მაისური მარაგში აღარ არის? ჩამოგიტანთ!' : 'Kit Out of Stock? We Import on Order!'}
-            </h2>
-            <p className="text-sm text-slate-300 leading-relaxed">
+          <div className="space-y-2.5 max-w-lg mx-auto">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-zinc-950">
+              {lang === 'ka' ? 'ეს მაისური მარაგში აღარ არის? ჩამოგიტანთ' : 'Kit Out of Stock? We Import on Order'}
+            </h1>
+            <p className="text-sm text-zinc-600 leading-relaxed">
               {lang === 'ka'
-                ? 'არ იდარდოთ! FUT Universe გთავაზობთ ნებისმიერი მაისურის ჩამოტანას სულ რაღაც 14-15 დღეში. აირჩიეთ ნებისმიერი მოთამაშე, ნომერი და ზომა (S-4XL).'
-                : 'Do not worry! We can order any player kit, retro classic, or club jersey and deliver it in just 14-15 days with official customization.'}
+                ? 'FUT Universe გთავაზობთ ნებისმიერი მაისურის ჩამოტანას 14-15 დღეში. აირჩიეთ სასურველი მოთამაშე, ნომერი და ზომა (S-4XL).'
+                : 'We can import any player kit, retro classic, or club jersey and deliver it in 14-15 days with official customization.'}
             </p>
           </div>
 
@@ -80,21 +79,23 @@ export const ProductPage: React.FC<ProductPageProps> = ({
               href="https://www.instagram.com/futt_universe/"
               target="_blank"
               rel="noreferrer"
-              className="px-6 py-3 rounded-2xl bg-gradient-to-r from-[#00e5ff] to-cyan-400 text-black font-extrabold text-xs sm:text-sm hover:shadow-lg hover:shadow-cyan-500/30 transition flex items-center space-x-2"
+              className="px-6 py-3 rounded-xl bg-zinc-950 hover:bg-zinc-800 text-white font-semibold text-xs sm:text-sm transition inline-flex items-center gap-2"
             >
               <Instagram className="w-4 h-4" />
               <span>{lang === 'ka' ? 'შეკვეთა Instagram-ზე' : 'Order via Instagram'}</span>
             </a>
             <button
+              type="button"
               onClick={() => navigate('/contact')}
-              className="px-5 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-xs sm:text-sm transition flex items-center space-x-2"
+              className="px-5 py-3 rounded-xl bg-white hover:bg-zinc-100 border border-zinc-300 text-zinc-900 font-semibold text-xs sm:text-sm transition inline-flex items-center gap-2"
             >
-              <Send className="w-4 h-4 text-cyan-400" />
+              <Send className="w-4 h-4 text-[#007a91]" />
               <span>{lang === 'ka' ? 'საკონტაქტო ფორმა' : 'Contact Form'}</span>
             </button>
             <button
+              type="button"
               onClick={() => navigate('/shop')}
-              className="px-4 py-3 rounded-2xl text-slate-400 hover:text-white text-xs font-semibold transition"
+              className="px-4 py-3 rounded-xl text-zinc-600 hover:text-zinc-950 text-xs font-semibold transition"
             >
               {lang === 'ka' ? 'კატალოგში დაბრუნება' : 'Back to Catalog'}
             </button>
@@ -104,7 +105,9 @@ export const ProductPage: React.FC<ProductPageProps> = ({
     );
   }
 
-  const images = Array.from(new Set([product.imageFront, ...(product.images || []), product.imageBack].filter(Boolean))) as string[];
+  const images = Array.from(
+    new Set([product.imageFront, ...(product.images || []), product.imageBack].filter(Boolean))
+  ) as string[];
 
   const playerObj = (product.playerSlug || product.playerEn.trim())
     ? players.find(pl =>
@@ -113,7 +116,6 @@ export const ProductPage: React.FC<ProductPageProps> = ({
       )
     : undefined;
 
-  // Related niche players (matching team or niche tag)
   const relatedProducts = products
     .filter(p => p.id !== product.id && (p.teamSlug === product.teamSlug || p.isNiche === product.isNiche))
     .slice(0, 4);
@@ -124,14 +126,32 @@ export const ProductPage: React.FC<ProductPageProps> = ({
     setTimeout(() => setIsCopied(false), 2000);
   };
 
+  const displayTitle = lang === 'ka'
+    ? ((product.playerKa || product.playerEn)
+        ? `${product.playerKa || product.playerEn}${product.number > 0 ? ` #${product.number}` : ''} ${product.nationalTeamKa} ${product.kitType} მაისური`
+        : product.titleKa)
+    : ((product.playerEn || product.playerKa)
+        ? `${product.playerEn || product.playerKa}${product.number > 0 ? ` #${product.number}` : ''} ${product.nationalTeamEn} ${product.kitType} Jersey`
+        : product.titleEn);
+
+  const primaryBadge = product.isWc26
+    ? '2025/26 Official'
+    : product.isNiche
+      ? (lang === 'ka' ? 'ექსკლუზიური არქივი' : 'Exclusive Archive')
+      : null;
+
+  const descriptionText = lang === 'ka'
+    ? (product.descriptionKa || product.descriptionEn)
+    : (product.descriptionEn || product.descriptionKa);
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12">
-
       {/* Back Link */}
       <div>
         <button
+          type="button"
           onClick={() => navigate('/shop')}
-          className="inline-flex items-center space-x-2 text-xs font-semibold text-slate-400 hover:text-[#00e5ff] transition"
+          className="inline-flex items-center gap-2 text-xs font-semibold text-zinc-600 hover:text-zinc-950 transition"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>{lang === 'ka' ? 'კატალოგში დაბრუნება' : 'Back to Catalog'}</span>
@@ -142,41 +162,43 @@ export const ProductPage: React.FC<ProductPageProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
         {/* Left Column: Image Gallery */}
         <div className="lg:col-span-7 space-y-4">
-          <div className="relative aspect-[4/3] rounded-3xl bg-slate-950 border border-slate-800 overflow-hidden shadow-2xl shadow-cyan-950/20">
+          <div className="relative aspect-[4/3] rounded-2xl bg-zinc-100 border border-zinc-200 overflow-hidden">
             <img
               src={sanitizeImageUrl(images[activeImageIndex] || product.imageFront)}
-              alt={product.titleKa}
+              alt={displayTitle}
               referrerPolicy="no-referrer"
               onError={handleImageError}
               className="w-full h-full object-cover"
             />
 
-            <div className="absolute top-4 left-4 flex flex-wrap gap-2">
-              {product.isWc26 && (
-                <span className="px-3 py-1 rounded-lg text-xs font-black bg-[#00e5ff] text-black">
-                  2025/26 OFFICIAL
-                </span>
-              )}
-              {product.isNiche && (
-                <span className="px-3 py-1 rounded-lg text-xs font-extrabold bg-indigo-900/90 text-indigo-200 border border-indigo-500/40">
-                  ✨ {lang === 'ka' ? 'ექსკლუზიური არქივი' : 'Exclusive Archive'}
-                </span>
-              )}
-            </div>
+            {primaryBadge && (
+              <span className="absolute top-4 left-4 px-3 py-1 rounded-lg text-[11px] font-semibold uppercase tracking-wider bg-zinc-950/90 text-white">
+                {primaryBadge}
+              </span>
+            )}
           </div>
 
           {/* Thumbnail switcher */}
           {images.length > 1 && (
-            <div className="flex items-center space-x-3">
+            <div className="flex items-center gap-3 overflow-x-auto pb-1">
               {images.map((img, idx) => (
                 <button
                   key={idx}
+                  type="button"
                   onClick={() => setActiveImageIndex(idx)}
-                  className={`w-20 h-20 rounded-xl overflow-hidden border-2 transition ${
-                    activeImageIndex === idx ? 'border-[#00e5ff] scale-105' : 'border-slate-800 opacity-60 hover:opacity-100'
+                  className={`w-20 h-20 rounded-xl overflow-hidden border-2 shrink-0 transition ${
+                    activeImageIndex === idx
+                      ? 'border-zinc-950 opacity-100'
+                      : 'border-zinc-200 opacity-65 hover:opacity-100 hover:border-zinc-400'
                   }`}
                 >
-                  <img src={sanitizeImageUrl(img)} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" onError={handleImageError} />
+                  <img
+                    src={sanitizeImageUrl(img)}
+                    alt=""
+                    className="w-full h-full object-cover"
+                    referrerPolicy="no-referrer"
+                    onError={handleImageError}
+                  />
                 </button>
               ))}
             </div>
@@ -186,33 +208,29 @@ export const ProductPage: React.FC<ProductPageProps> = ({
         {/* Right Column: Title, Sizes, Direct Order CTA */}
         <div className="lg:col-span-5 space-y-6">
           <div className="space-y-2">
-            <div className="flex items-center space-x-2 text-xs font-mono text-[#00e5ff]">
-              <span>{product.nationalTeamKa}</span>
-              <span>•</span>
-              <span>{product.kitType} Kit</span>
-              {product.number > 0 && <span className="font-bold text-white">#{product.number}</span>}
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#007a91]">
+              <span>{lang === 'ka' ? product.nationalTeamKa : product.nationalTeamEn}</span>
+              <span className="text-zinc-300">·</span>
+              <span className="text-zinc-600">{product.kitType} Kit</span>
+              {product.number > 0 && (
+                <>
+                  <span className="text-zinc-300">·</span>
+                  <span className="text-zinc-950 font-bold tabular-nums">#{product.number}</span>
+                </>
+              )}
             </div>
 
-            {/* H1 Requirement */}
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white leading-snug">
-              {(product.playerKa || product.playerEn)
-                ? `${product.playerKa || product.playerEn}${product.number > 0 ? ` #${product.number}` : ''} ${product.nationalTeamKa} ${product.kitType} მაისური`
-                : product.titleKa}
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-zinc-950 leading-snug tracking-tight">
+              {displayTitle}
             </h1>
-
-            <p className="text-xs text-slate-400 font-mono">
-              Title (EN): {(product.playerEn || product.playerKa)
-                ? `${product.playerEn || product.playerKa}${product.number > 0 ? ` #${product.number}` : ''} ${product.nationalTeamEn} ${product.kitType} Jersey`
-                : product.titleEn}
-            </p>
           </div>
 
           {/* Price display */}
           <div
-            className={`p-4 rounded-2xl border flex items-center justify-between gap-3 ${
+            className={`p-5 rounded-2xl border flex items-center justify-between gap-4 ${
               activeGift
                 ? 'bg-gradient-to-r from-[#0a1d16] via-[#0e1b24] to-[#1a0d14] border-amber-300/40'
-                : 'bg-[#12122b] border-slate-800'
+                : 'bg-white border-zinc-200'
             }`}
           >
             <div>
@@ -226,28 +244,42 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                         : `New Year Gift -30% (${activeGift.code})`}
                     </span>
                   </span>
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-3xl font-extrabold text-amber-300 font-mono tabular-nums">
+                  <div className="flex items-baseline gap-2.5">
+                    <span className="text-3xl font-extrabold text-amber-300 tabular-nums">
                       {activeGift.salePrice} ₾
                     </span>
-                    <span className="text-sm text-slate-400 line-through font-mono tabular-nums">
+                    <span className="text-sm text-slate-400 line-through tabular-nums">
                       {activeGift.regularPrice} ₾
                     </span>
                   </div>
                 </>
               ) : (
                 <>
-                  <span className="text-xs text-slate-400 block">{lang === 'ka' ? 'ფასი (GEL):' : 'Price:'}</span>
-                  <span className="text-3xl font-extrabold text-[#00e5ff] font-mono tabular-nums">{product.price} ₾</span>
-                  {product.originalPrice && (
-                    <span className="text-sm text-slate-500 line-through font-mono ml-2 tabular-nums">{product.originalPrice} ₾</span>
-                  )}
+                  <span className="text-[11px] font-medium uppercase tracking-wider text-zinc-500 block">
+                    {lang === 'ka' ? 'ფასი' : 'Price'}
+                  </span>
+                  <div className="flex items-baseline gap-2.5 mt-0.5">
+                    <span className="text-3xl font-extrabold text-zinc-950 tabular-nums">
+                      {product.price} ₾
+                    </span>
+                    {product.originalPrice && (
+                      <span className="text-sm text-zinc-400 line-through tabular-nums">
+                        {product.originalPrice} ₾
+                      </span>
+                    )}
+                  </div>
                 </>
               )}
             </div>
+
             <div className="text-right shrink-0">
-              <span className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 whitespace-nowrap">
-                ✓ {lang === 'ka' ? 'მარაგშია თბილისში' : 'In Stock Tbilisi'}
+              <span
+                className={`inline-flex items-center gap-1 text-xs font-semibold whitespace-nowrap ${
+                  activeGift ? 'text-emerald-300' : 'text-emerald-700'
+                }`}
+              >
+                <Check className="w-3.5 h-3.5" />
+                <span>{lang === 'ka' ? 'მარაგშია თბილისში' : 'In Stock Tbilisi'}</span>
               </span>
             </div>
           </div>
@@ -255,10 +287,13 @@ export const ProductPage: React.FC<ProductPageProps> = ({
           {/* Size Selector */}
           <div className="space-y-3">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-mono font-bold text-slate-300 uppercase">{lang === 'ka' ? 'აირჩიეთ ზომა:' : 'Select Size:'}</span>
+              <span className="font-semibold text-zinc-700 uppercase tracking-wider">
+                {lang === 'ka' ? 'აირჩიეთ ზომა' : 'Select Size'}
+              </span>
               <button
-                onClick={() => setIsSizeGuideOpen(!isSizeGuideOpen)}
-                className="text-[#00e5ff] hover:underline flex items-center space-x-1"
+                type="button"
+                onClick={() => setIsSizeGuideOpen(true)}
+                className="text-[#007a91] hover:underline font-semibold inline-flex items-center gap-1"
               >
                 <Info className="w-3.5 h-3.5" />
                 <span>{lang === 'ka' ? 'ზომების გიდი' : 'Size Guide'}</span>
@@ -269,11 +304,12 @@ export const ProductPage: React.FC<ProductPageProps> = ({
               {product.sizes.map((sz) => (
                 <button
                   key={sz}
+                  type="button"
                   onClick={() => setSelectedSize(sz)}
-                  className={`py-3 rounded-xl font-mono text-sm font-bold border transition ${
+                  className={`py-3 rounded-xl text-sm font-bold border transition ${
                     selectedSize === sz
-                      ? 'bg-[#00e5ff] text-black border-[#00e5ff] shadow-lg shadow-cyan-500/30'
-                      : 'bg-slate-900 text-slate-200 border-slate-800 hover:border-slate-600'
+                      ? 'bg-zinc-950 text-white border-zinc-950'
+                      : 'bg-white text-zinc-800 border-zinc-300 hover:border-zinc-950'
                   }`}
                 >
                   {sz}
@@ -282,20 +318,20 @@ export const ProductPage: React.FC<ProductPageProps> = ({
             </div>
           </div>
 
-          {/* INSTAGRAM & MESSENGER ORDER BUTTONS */}
-          <div className="space-y-3 pt-2">
+          {/* ORDER BUTTONS */}
+          <div className="space-y-3 pt-1">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <a
                 href="https://www.instagram.com/futt_universe/"
                 target="_blank"
                 rel="noreferrer"
-                className="py-3.5 px-4 rounded-2xl bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white font-extrabold text-sm flex items-center justify-center space-x-2 transition shadow-xl shadow-purple-950/40"
+                className="py-3.5 px-4 rounded-xl bg-zinc-950 hover:bg-zinc-800 text-white font-semibold text-sm flex items-center justify-center gap-2 transition"
               >
-                <Instagram className="w-5 h-5" />
+                <Instagram className="w-4 h-4" />
                 <span>
                   {lang === 'ka'
-                    ? `Instagram-ზე წერა (${selectedSize})`
-                    : `Order on Instagram (${selectedSize})`}
+                    ? `Instagram (${selectedSize})`
+                    : `Instagram (${selectedSize})`}
                 </span>
               </a>
 
@@ -303,47 +339,48 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                 href="https://m.me/61590795092247"
                 target="_blank"
                 rel="noreferrer"
-                className="py-3.5 px-4 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-sm flex items-center justify-center space-x-2 transition shadow-xl shadow-blue-950/40"
+                className="py-3.5 px-4 rounded-xl bg-white hover:bg-zinc-100 border border-zinc-300 text-zinc-900 font-semibold text-sm flex items-center justify-center gap-2 transition"
               >
-                <MessageCircle className="w-5 h-5" />
+                <MessageCircle className="w-4 h-4 text-[#007a91]" />
                 <span>
                   {lang === 'ka'
-                    ? `Messenger-ზე წერა (${selectedSize})`
-                    : `Order on Messenger (${selectedSize})`}
+                    ? `Messenger (${selectedSize})`
+                    : `Messenger (${selectedSize})`}
                 </span>
               </a>
             </div>
 
-            <div className="flex items-center justify-between text-xs text-slate-400 px-1">
-              <span className="flex items-center space-x-1">
-                <Truck className="w-3.5 h-3.5 text-[#00e5ff]" />
+            <div className="flex items-center justify-between text-xs text-zinc-600 px-1 pt-0.5">
+              <span className="flex items-center gap-1.5">
+                <Truck className="w-3.5 h-3.5 text-[#007a91]" />
                 <span>{lang === 'ka' ? 'თბილისში 2 საათში' : '2hr Tbilisi Express'}</span>
               </span>
               <button
+                type="button"
                 onClick={copyPageUrl}
-                className="flex items-center space-x-1 text-slate-400 hover:text-white transition"
+                className="flex items-center gap-1.5 text-zinc-600 hover:text-zinc-950 font-medium transition"
               >
                 <Share2 className="w-3.5 h-3.5" />
-                <span>{isCopied ? (lang === 'ka' ? 'დაკოპირდა!' : 'Copied!') : (lang === 'ka' ? 'გაზიარება' : 'Share')}</span>
+                <span>{isCopied ? (lang === 'ka' ? 'დაკოპირდა' : 'Copied') : (lang === 'ka' ? 'გაზიარება' : 'Share')}</span>
               </button>
             </div>
 
             {/* Custom order notice */}
-            <div className="p-3.5 rounded-2xl bg-cyan-950/40 border border-cyan-500/30 flex items-start space-x-3 text-xs">
-              <Clock className="w-4 h-4 text-[#00e5ff] shrink-0 mt-0.5" />
+            <div className="p-4 rounded-2xl bg-zinc-50 border border-zinc-200 flex items-start gap-3 text-xs">
+              <Clock className="w-4 h-4 text-[#007a91] shrink-0 mt-0.5" />
               <div className="space-y-1">
-                <p className="font-bold text-white">
+                <p className="font-bold text-zinc-950">
                   {lang === 'ka' ? 'გჭირდებათ სხვა ზომა (S-4XL) ან სხვა მოთამაშე?' : 'Need another size (S-4XL) or player?'}
                 </p>
-                <p className="text-slate-300 text-[11px] leading-relaxed">
+                <p className="text-zinc-600 leading-relaxed">
                   {lang === 'ka'
-                    ? 'ჩვენ ჩამოგვაქვს ნებისმიერი სასურველი მაისური შეკვეთით 14-15 დღეში.'
-                    : 'We can import any kit on custom order in just 14-15 days.'}{' '}
+                    ? 'ჩამოგვაქვს ნებისმიერი მაისური შეკვეთით 14-15 დღეში.'
+                    : 'We import any kit on custom order in 14-15 days.'}{' '}
                   <a
                     href="https://www.instagram.com/futt_universe/"
                     target="_blank"
                     rel="noreferrer"
-                    className="text-[#00e5ff] underline font-semibold"
+                    className="text-[#007a91] underline font-semibold"
                   >
                     {lang === 'ka' ? 'მოგვწერეთ Instagram-ზე' : 'Message on Instagram'}
                   </a>
@@ -352,30 +389,38 @@ export const ProductPage: React.FC<ProductPageProps> = ({
             </div>
           </div>
 
-          {/* Description Tabs */}
-          <div className="p-5 rounded-2xl bg-[#12122b] border border-slate-800 space-y-3 text-xs leading-relaxed">
-            <h4 className="font-bold text-white text-sm border-b border-slate-800 pb-2">
-              {lang === 'ka' ? 'აღწერა & არქივის დეტალები' : 'Description & Details'}
-            </h4>
-            <p className="text-slate-300">{product.descriptionKa}</p>
-            <p className="text-slate-400 italic pt-2 border-t border-slate-800/60 font-mono">
-              {product.descriptionEn}
-            </p>
-          </div>
+          {/* Description Card */}
+          {descriptionText && (
+            <div className="p-5 rounded-2xl bg-white border border-zinc-200 space-y-2.5 text-sm leading-relaxed">
+              <h2 className="font-bold text-zinc-950 text-sm pb-2 border-b border-zinc-100">
+                {lang === 'ka' ? 'აღწერა და დეტალები' : 'Description & Details'}
+              </h2>
+              <p className="text-zinc-600 text-xs sm:text-sm leading-relaxed">{descriptionText}</p>
+            </div>
+          )}
 
           {/* Player page quick link */}
           {playerObj && (
-            <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center justify-between">
-              <div className="flex items-center space-x-3">
-                <img src={sanitizeImageUrl(playerObj.image)} alt="" onError={handleImageError} className="w-10 h-10 rounded-full object-cover" referrerPolicy="no-referrer" />
-                <div>
-                  <p className="text-xs font-bold text-white">{playerObj.nameKa}</p>
-                  <p className="text-[11px] text-[#00e5ff]">{playerObj.wc26Role}</p>
+            <div className="p-4 rounded-2xl bg-white border border-zinc-200 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <img
+                  src={sanitizeImageUrl(playerObj.image)}
+                  alt={playerObj.nameKa}
+                  onError={handleImageError}
+                  className="w-10 h-10 rounded-full object-cover border border-zinc-200 shrink-0"
+                  referrerPolicy="no-referrer"
+                />
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-zinc-950 truncate">
+                    {lang === 'ka' ? playerObj.nameKa : playerObj.nameEn}
+                  </p>
+                  <p className="text-[11px] text-[#007a91] font-medium truncate">{playerObj.wc26Role}</p>
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => navigate(`/player/${playerObj.slug}`)}
-                className="px-3 py-1.5 rounded-lg bg-[#00e5ff]/10 text-[#00e5ff] border border-[#00e5ff]/30 text-xs font-semibold hover:bg-[#00e5ff]/20"
+                className="px-3.5 py-2 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-900 text-xs font-semibold shrink-0 transition"
               >
                 {lang === 'ka' ? 'მოთამაშის გვერდი' : 'Player Page'}
               </button>
@@ -386,60 +431,65 @@ export const ProductPage: React.FC<ProductPageProps> = ({
 
       {/* Size Guide Modal */}
       {isSizeGuideOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#12122b] border border-slate-800 rounded-3xl p-6 max-w-lg w-full space-y-4">
-            <div className="flex justify-between items-center border-b border-slate-800 pb-3">
-              <h3 className="text-sm font-bold text-white uppercase">{lang === 'ka' ? 'მაისურების ზომების გიდი' : 'Jersey Size Guide'}</h3>
-              <button onClick={() => setIsSizeGuideOpen(false)} className="text-slate-400 hover:text-white">✕</button>
+        <div
+          className="fixed inset-0 z-50 bg-zinc-950/60 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setIsSizeGuideOpen(false)}
+        >
+          <div
+            className="bg-white border border-zinc-200 rounded-2xl p-6 max-w-lg w-full space-y-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex justify-between items-center border-b border-zinc-200 pb-3">
+              <h3 className="text-sm font-bold text-zinc-950 uppercase tracking-wider">
+                {lang === 'ka' ? 'მაისურების ზომების გიდი' : 'Jersey Size Guide'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsSizeGuideOpen(false)}
+                className="p-1 text-zinc-400 hover:text-zinc-950"
+                aria-label="Close size guide"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
-            <div className="text-xs text-slate-300 space-y-2 font-mono">
-              <div className="grid grid-cols-3 gap-2 bg-slate-900 p-2 rounded-lg font-bold text-[#00e5ff]">
+            <div className="text-xs text-zinc-700 space-y-1 tabular-nums">
+              <div className="grid grid-cols-3 gap-2 bg-zinc-100 p-2.5 rounded-lg font-bold text-zinc-950">
                 <span>SIZE</span>
-                <span>CHEST (სიმკერდე)</span>
-                <span>HEIGHT (სიმაღლე)</span>
+                <span>{lang === 'ka' ? 'გულმკერდი' : 'CHEST'}</span>
+                <span>{lang === 'ka' ? 'სიმაღლე' : 'HEIGHT'}</span>
               </div>
-              <div className="grid grid-cols-3 gap-2 p-2 border-b border-slate-800">
-                <span>S</span>
-                <span>88–96 cm</span>
-                <span>165–173 cm</span>
-              </div>
-              <div className="grid grid-cols-3 gap-2 p-2 border-b border-slate-800">
-                <span>M</span>
-                <span>96–104 cm</span>
-                <span>173–180 cm</span>
-              </div>
-              <div className="grid grid-cols-3 gap-2 p-2 border-b border-slate-800">
-                <span>L</span>
-                <span>104–112 cm</span>
-                <span>180–186 cm</span>
-              </div>
-              <div className="grid grid-cols-3 gap-2 p-2 border-b border-slate-800">
-                <span>XL</span>
-                <span>112–124 cm</span>
-                <span>186–193 cm</span>
-              </div>
-              <div className="grid grid-cols-3 gap-2 p-2">
-                <span>XXL</span>
-                <span>124–136 cm</span>
-                <span>193–200 cm</span>
-              </div>
+              {[
+                ['S', '88–96 cm', '165–173 cm'],
+                ['M', '96–104 cm', '173–180 cm'],
+                ['L', '104–112 cm', '180–186 cm'],
+                ['XL', '112–124 cm', '186–193 cm'],
+                ['XXL', '124–136 cm', '193–200 cm'],
+              ].map(([sz, chest, height]) => (
+                <div key={sz} className="grid grid-cols-3 gap-2 p-2.5 border-b border-zinc-100 last:border-b-0">
+                  <span className="font-bold text-zinc-950">{sz}</span>
+                  <span>{chest}</span>
+                  <span>{height}</span>
+                </div>
+              ))}
             </div>
-            <p className="text-[11px] text-slate-400 italic">
-              * მაისურები დამზადებულია სპორტული Slim-Fit / Match-Fit ჭრით. თუ გსურთ თავისუფალი სტილი, აირჩიეთ 1 ზომით დიდი.
+            <p className="text-[11px] text-zinc-500 leading-relaxed">
+              {lang === 'ka'
+                ? 'მაისურები დამზადებულია სპორტული Slim-Fit / Match-Fit ჭრით. თავისუფალი სტილისთვის აირჩიეთ 1 ზომით დიდი.'
+                : 'Kits are cut in an athletic Slim-Fit / Match-Fit profile. Size up one size for a looser fit.'}
             </p>
           </div>
         </div>
       )}
 
-      {/* RELATED NICHE PLAYERS SECTION */}
+      {/* RELATED JERSEYS SECTION */}
       {relatedProducts.length > 0 && (
-        <div className="space-y-6 pt-6 border-t border-slate-800">
-          <div>
-            <span className="text-xs font-mono text-[#00e5ff] uppercase tracking-widest">
-              LOGICALLY RELATED
-            </span>
-            <h2 className="text-xl font-extrabold text-white">
-              {lang === 'ka' ? 'ასევე შეიძლება დაგაინტერესოთ (მსგავსი ექსკლუზიური მოთამაშეები)' : 'You Might Also Like'}
+        <section className="space-y-6 pt-8 border-t border-zinc-200">
+          <div className="space-y-1">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#007a91]">
+              {lang === 'ka' ? 'არქივიდან' : 'From the Archive'}
+            </p>
+            <h2 className="text-xl sm:text-2xl font-extrabold text-zinc-950">
+              {lang === 'ka' ? 'ასევე შეიძლება დაგაინტერესოთ' : 'You Might Also Like'}
             </h2>
           </div>
 
@@ -453,7 +503,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
               />
             ))}
           </div>
-        </div>
+        </section>
       )}
     </div>
   );

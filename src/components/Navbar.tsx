@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Search, ShoppingBag, Menu, X, ArrowRight, ShieldCheck, Sparkles, MessageCircle, SlidersHorizontal, BookOpen, Instagram, Clock, Send } from 'lucide-react';
+import React, { useState } from 'react';
+import { Search, Menu, X, ArrowRight, Instagram, Clock, Send } from 'lucide-react';
 import { Product, PlayerInfo, TeamInfo } from '../types';
 import { sanitizeImageUrl, handleImageError } from '../lib/imageUtils';
 import { HOLIDAY_THEME_ENABLED } from '../lib/holidayTheme';
@@ -28,31 +28,39 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 
-  // Filter search results for instant autocomplete
   const filteredProducts = searchQuery.trim()
-    ? products.filter(p =>
-        p.titleKa.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        p.titleEn.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        p.playerKa.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        p.playerEn.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        p.nationalTeamKa.toLowerCase().includes(searchQuery.toLowerCase())
-      ).slice(0, 4)
+    ? products
+        .filter(
+          (p) =>
+            p.titleKa.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            p.titleEn.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            p.playerKa.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            p.playerEn.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            p.nationalTeamKa.toLowerCase().includes(searchQuery.toLowerCase())
+        )
+        .slice(0, 4)
     : [];
 
   const filteredPlayers = searchQuery.trim()
-    ? players.filter(pl =>
-        pl.nameKa.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        pl.nameEn.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        pl.slug.includes(searchQuery.toLowerCase())
-      ).slice(0, 3)
+    ? players
+        .filter(
+          (pl) =>
+            pl.nameKa.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            pl.nameEn.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            pl.slug.includes(searchQuery.toLowerCase())
+        )
+        .slice(0, 3)
     : [];
 
   const filteredTeams = searchQuery.trim()
-    ? teams.filter(t =>
-        t.nameKa.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        t.nameEn.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        t.slug.includes(searchQuery.toLowerCase())
-      ).slice(0, 3)
+    ? teams
+        .filter(
+          (t) =>
+            t.nameKa.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            t.nameEn.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            t.slug.includes(searchQuery.toLowerCase())
+        )
+        .slice(0, 3)
     : [];
 
   const handleSelectResult = (path: string) => {
@@ -61,167 +69,142 @@ export const Navbar: React.FC<NavbarProps> = ({
     navigate(path);
   };
 
+  const navItems = [
+    { path: '/', labelKa: 'მთავარი', labelEn: 'Home' },
+    { path: '/shop', labelKa: 'კატალოგი', labelEn: 'Catalog' },
+    { path: '/journal', labelKa: 'ჟურნალი', labelEn: 'Journal' },
+    { path: '/about', labelKa: 'შესახებ', labelEn: 'About' },
+    { path: '/contact', labelKa: 'კონტაქტი', labelEn: 'Contact' }
+  ];
+
   return (
     <header
       className={`sticky top-0 z-50 backdrop-blur-md border-b ${
         HOLIDAY_THEME_ENABLED
-          ? 'bg-white/95 border-emerald-900/15 shadow-sm'
+          ? 'bg-white/95 border-zinc-200/90 shadow-xs'
           : 'bg-white/95 border-zinc-200'
       }`}
     >
       {HOLIDAY_THEME_ENABLED && <HolidayGarland lang={lang} />}
-      {/* Main Navbar */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-        {/* Brand Logo */}
-        <div
+
+      {/* Clean 3-Zone Top Bar */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-8">
+        {/* Zone 1: Brand Wordmark */}
+        <button
+          type="button"
           onClick={() => navigate('/')}
-          className="cursor-pointer flex items-center space-x-5 group select-none"
+          className="cursor-pointer flex items-center gap-3 group select-none shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#007a91] rounded-lg"
         >
-          <div
-            className={`relative w-12 h-12 rounded-xl bg-black border flex items-center justify-center shadow-md transition duration-300 overflow-hidden shrink-0 ${
-              HOLIDAY_THEME_ENABLED
-                ? 'border-amber-400/70 group-hover:border-red-500 shadow-amber-500/15'
-                : 'border-zinc-800 group-hover:border-[#008ba3] group-hover:shadow-cyan-500/20'
-            }`}
-          >
-            <img 
-              src="/logo.png" 
-              alt="FUT Universe Logo" 
-              className="w-full h-full object-contain p-0.5 group-hover:scale-105 transition duration-300"
+          <div className="w-10 h-10 rounded-lg bg-zinc-950 border border-zinc-800 flex items-center justify-center overflow-hidden shrink-0">
+            <img
+              src="/logo.png"
+              alt="FUT Universe"
+              className="w-full h-full object-contain p-0.5 group-hover:scale-105 transition-transform duration-200"
               referrerPolicy="no-referrer"
             />
           </div>
-          <div className="flex flex-col">
-            <div className="flex items-center space-x-2">
-              <span className="font-extrabold text-2xl tracking-wide text-zinc-900 uppercase group-hover:text-[#008ba3] transition duration-300 font-display">
-                FUT <span className="text-[#008ba3] group-hover:text-cyan-500">UNIVERSE</span>
-              </span>
-            </div>
-            <span className="text-[10px] font-bold text-zinc-400 tracking-widest uppercase -mt-0.5 group-hover:text-zinc-600 transition">
-              JERSEY LIBRARY • TBILISI
-            </span>
-          </div>
-        </div>
+          <span className="font-display font-extrabold text-2xl tracking-tight text-zinc-950 uppercase whitespace-nowrap">
+            FUT <span className="text-[#007a91]">UNIVERSE</span>
+          </span>
+        </button>
 
-        {/* Desktop Links */}
-        <nav className="hidden lg:flex items-center space-x-5 xl:space-x-7 text-sm font-semibold">
-          <button
-            onClick={() => navigate('/')}
-            className={`transition ${currentPath === '/' ? 'text-[#008ba3] font-black' : 'text-zinc-700 hover:text-black'}`}
-          >
-            {lang === 'ka' ? 'მთავარი' : 'Home'}
-          </button>
-          <button
-            onClick={() => navigate('/shop?niche=true')}
-            className="px-2.5 py-1 rounded-full bg-cyan-50 border border-cyan-300 text-[#008ba3] text-xs font-extrabold hover:bg-cyan-100 transition whitespace-nowrap"
-          >
-            {lang === 'ka' ? 'ახალი კოლექცია' : 'NEW COLLECTION'}
-          </button>
-          <button
-            onClick={() => navigate('/journal')}
-            className={`transition ${currentPath === '/journal' ? 'text-[#008ba3] font-black' : 'text-zinc-700 hover:text-black'}`}
-          >
-            {lang === 'ka' ? 'ჟურნალი' : 'Journal'}
-          </button>
-          <button
-            onClick={() => navigate('/about')}
-            className={`transition ${currentPath === '/about' ? 'text-[#008ba3] font-black' : 'text-zinc-700 hover:text-black'}`}
-          >
-            {lang === 'ka' ? 'შესახებ' : 'About'}
-          </button>
-          <button
-            onClick={() => navigate('/contact')}
-            className={`transition ${currentPath === '/contact' ? 'text-[#008ba3] font-black' : 'text-zinc-700 hover:text-black'}`}
-          >
-            {lang === 'ka' ? 'კონტაქტი' : 'Contact'}
-          </button>
+        {/* Zone 2: Clean Single-Line Text Navigation Links */}
+        <nav className="hidden lg:flex items-center gap-7 text-sm font-semibold">
+          {navItems.map((item) => {
+            const isActive =
+              item.path === '/'
+                ? currentPath === '/'
+                : currentPath.startsWith(item.path);
+            return (
+              <button
+                key={item.path}
+                type="button"
+                onClick={() => navigate(item.path)}
+                className={`relative py-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  isActive
+                    ? 'text-zinc-950 font-bold after:absolute after:left-0 after:right-0 after:-bottom-0.5 after:h-0.5 after:bg-[#007a91]'
+                    : 'text-zinc-600 hover:text-zinc-950'
+                }`}
+              >
+                {lang === 'ka' ? item.labelKa : item.labelEn}
+              </button>
+            );
+          })}
         </nav>
 
-        {/* Search & Actions */}
-        <div className="flex items-center space-x-3 lg:ml-8">
-          {/* Search trigger */}
-          <div className="relative">
-            <button
-              onClick={() => setIsSearchOpen(true)}
-              className="p-2.5 rounded-xl bg-zinc-100 border border-zinc-200 text-zinc-700 hover:text-[#008ba3] hover:border-[#008ba3] transition flex items-center space-x-2 text-xs"
-            >
-              <Search className="w-4 h-4 text-[#008ba3]" />
-              <span className="hidden sm:inline text-zinc-500 font-medium">
-                {lang === 'ka' ? 'ძებნა' : 'Search'}
-              </span>
-            </button>
-          </div>
+        {/* Zone 3: Search Action + Hidden Admin Entry + Mobile Toggle */}
+        <div className="flex items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setIsSearchOpen(true)}
+            className="h-10 px-3.5 rounded-lg bg-zinc-100 hover:bg-zinc-200/80 border border-zinc-200 text-zinc-800 transition flex items-center gap-2 text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <Search className="w-4 h-4 text-[#007a91]" />
+            <span className="hidden sm:inline">{lang === 'ka' ? 'ძებნა' : 'Search'}</span>
+          </button>
 
           <button
+            type="button"
             onClick={() => navigate('/admin')}
-            className="px-3 py-2 text-xs font-bold opacity-0 hover:opacity-0 cursor-default select-none transition-none"
+            className="w-2 h-8 opacity-0 cursor-default select-none"
             tabIndex={-1}
             aria-hidden="true"
           >
             Admin
           </button>
 
-          {/* Mobile Menu Toggle */}
           <button
+            type="button"
             onClick={() => setIsMenuOpen(!isMenuOpen)}
-            className="lg:hidden p-2 rounded-lg bg-zinc-100 border border-zinc-200 text-zinc-800"
+            aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
+            className="lg:hidden w-10 h-10 rounded-lg bg-zinc-100 border border-zinc-200 text-zinc-800 flex items-center justify-center cursor-pointer"
           >
-            {isMenuOpen ? <X className="w-6 h-6 text-[#008ba3]" /> : <Menu className="w-6 h-6" />}
+            {isMenuOpen ? <X className="w-5 h-5 text-[#007a91]" /> : <Menu className="w-5 h-5" />}
           </button>
         </div>
       </div>
 
       {/* Mobile Drawer */}
       {isMenuOpen && (
-        <div className="lg:hidden bg-white border-b border-zinc-200 px-4 pt-2 pb-6 space-y-3">
-          <div className="pt-2 pb-3 border-b border-zinc-200 space-y-1">
-            <p className="text-xs text-zinc-500 italic">ყველაფერი საფეხბურთო ორბიტის გარშემო</p>
-          </div>
+        <div className="lg:hidden bg-white border-b border-zinc-200 px-4 pt-3 pb-5 space-y-1.5 shadow-lg">
+          {navItems.map((item) => {
+            const isActive =
+              item.path === '/'
+                ? currentPath === '/'
+                : currentPath.startsWith(item.path);
+            return (
+              <button
+                key={item.path}
+                type="button"
+                onClick={() => {
+                  setIsMenuOpen(false);
+                  navigate(item.path);
+                }}
+                className={`block w-full text-left py-2.5 px-3 rounded-lg text-sm transition cursor-pointer ${
+                  isActive
+                    ? 'bg-zinc-100 text-zinc-950 font-bold'
+                    : 'text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950 font-medium'
+                }`}
+              >
+                {lang === 'ka' ? item.labelKa : item.labelEn}
+              </button>
+            );
+          })}
 
-          <button
-            onClick={() => { setIsMenuOpen(false); navigate('/'); }}
-            className="block w-full text-left py-2 px-3 rounded text-zinc-800 hover:bg-zinc-100 hover:text-[#008ba3] font-medium"
-          >
-            {lang === 'ka' ? 'მთავარი' : 'Home'}
-          </button>
-          <button
-            onClick={() => { setIsMenuOpen(false); navigate('/shop?niche=true'); }}
-            className="block w-full text-left py-2 px-3 rounded bg-cyan-50 border border-cyan-200 text-[#008ba3] font-bold"
-          >
-            {lang === 'ka' ? 'ახალი კოლექცია' : 'NEW COLLECTION'}
-          </button>
-          <button
-            onClick={() => { setIsMenuOpen(false); navigate('/journal'); }}
-            className="block w-full text-left py-2 px-3 rounded text-zinc-800 hover:bg-zinc-100 hover:text-[#008ba3] font-medium"
-          >
-            {lang === 'ka' ? 'ჟურნალი' : 'Journal'}
-          </button>
-          <button
-            onClick={() => { setIsMenuOpen(false); navigate('/about'); }}
-            className="block w-full text-left py-2 px-3 rounded text-zinc-800 hover:bg-zinc-100 hover:text-[#008ba3] font-medium"
-          >
-            {lang === 'ka' ? 'შესახებ' : 'About'}
-          </button>
-          <button
-            onClick={() => { setIsMenuOpen(false); navigate('/contact'); }}
-            className="block w-full text-left py-2 px-3 rounded text-zinc-800 hover:bg-zinc-100 hover:text-[#008ba3] font-medium"
-          >
-            {lang === 'ka' ? 'კონტაქტი' : 'Contact'}
-          </button>
-
-          <div className="pt-3 border-t border-zinc-200 flex items-center justify-between">
+          <div className="pt-3 mt-2 border-t border-zinc-200 flex items-center justify-between gap-3">
             <a
               href="https://www.instagram.com/futt_universe/"
               target="_blank"
               rel="noreferrer"
-              className="flex items-center space-x-2 text-sm text-[#008ba3] font-bold"
+              className="flex items-center gap-2 text-sm text-[#007a91] font-bold"
             >
               <Instagram className="w-4 h-4" />
               <span>{lang === 'ka' ? 'Instagram-ით შეკვეთა' : 'Order via Instagram'}</span>
             </a>
             <button
+              type="button"
               onClick={() => setLang(lang === 'ka' ? 'en' : 'ka')}
-              className="px-3 py-1 rounded text-xs bg-zinc-100 text-zinc-800 border border-zinc-300 font-bold"
+              className="px-3 py-1.5 rounded-lg text-xs bg-zinc-100 text-zinc-800 border border-zinc-200 font-semibold cursor-pointer"
             >
               {lang === 'ka' ? 'English' : 'ქართული'}
             </button>
@@ -231,36 +214,58 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {/* Global Instant Search Overlay */}
       {isSearchOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-start justify-center pt-16 px-4">
-          <div className="bg-white border border-zinc-200 rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl">
-            <div className="p-4 border-b border-zinc-200 flex items-center space-x-3 bg-zinc-50">
-              <Search className="w-5 h-5 text-[#008ba3]" />
+        <div
+          onClick={() => setIsSearchOpen(false)}
+          className="fixed inset-0 z-50 bg-zinc-950/60 backdrop-blur-sm flex items-start justify-center pt-16 px-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white border border-zinc-200 rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl"
+          >
+            <div className="p-4 border-b border-zinc-200 flex items-center gap-3 bg-zinc-50">
+              <Search className="w-5 h-5 text-[#007a91] shrink-0" />
               <input
                 type="text"
                 autoFocus
-                placeholder={lang === 'ka' ? 'მოძებნეთ მოთამაშე (მაგ. ვირცი, მეინუ, ვალვერდე, ზიდანი...)' : 'Search player or team...'}
+                placeholder={
+                  lang === 'ka'
+                    ? 'მოძებნეთ მოთამაშე ან გუნდი (მაგ. ვირცი, ვალვერდე, ზიდანი...)'
+                    : 'Search player or team...'
+                }
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full bg-transparent text-zinc-900 placeholder-zinc-400 text-sm focus:outline-none"
               />
               <button
+                type="button"
                 onClick={() => setIsSearchOpen(false)}
-                className="p-1 rounded-lg hover:bg-zinc-200 text-zinc-500"
+                className="p-1.5 rounded-lg hover:bg-zinc-200 text-zinc-500 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="p-4 max-h-[70vh] overflow-y-auto space-y-6 bg-white">
+            <div className="p-5 max-h-[70vh] overflow-y-auto space-y-6 bg-white">
               {!searchQuery.trim() && (
-                <div className="text-center py-8">
-                  <p className="text-xs text-[#008ba3] font-bold mb-2 uppercase tracking-widest">პოპულარული ძიებები / Popular Searches</p>
-                  <div className="flex flex-wrap gap-2 justify-center">
-                    {['Florian Wirtz', 'Kobbie Mainoo', 'Valverde', 'Zidane 2006', 'Julián Álvarez', 'Bruno Fernandes', 'Luis Díaz'].map(term => (
+                <div className="py-4 space-y-3">
+                  <p className="text-xs text-zinc-500 font-semibold">
+                    {lang === 'ka' ? 'პოპულარული ძიებები' : 'Popular Searches'}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {[
+                      'Florian Wirtz',
+                      'Kobbie Mainoo',
+                      'Valverde',
+                      'Zidane 2006',
+                      'Julián Álvarez',
+                      'Bruno Fernandes',
+                      'Luis Díaz'
+                    ].map((term) => (
                       <button
                         key={term}
+                        type="button"
                         onClick={() => setSearchQuery(term)}
-                        className="px-3 py-1.5 rounded-full bg-zinc-100 border border-zinc-200 text-xs text-zinc-800 hover:border-[#008ba3] hover:text-[#008ba3] font-medium transition"
+                        className="px-3 py-1.5 rounded-lg bg-zinc-100 border border-zinc-200 text-xs text-zinc-800 hover:border-[#007a91] hover:text-[#007a91] font-medium transition cursor-pointer"
                       >
                         {term}
                       </button>
@@ -269,22 +274,33 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </div>
               )}
 
-              {/* Players matching */}
               {filteredPlayers.length > 0 && (
                 <div>
-                  <h4 className="text-xs font-bold text-zinc-500 uppercase tracking-wider mb-2">მოთამაშეების გვერდები / Player Pages</h4>
+                  <h4 className="text-xs font-semibold text-zinc-500 mb-2">
+                    {lang === 'ka' ? 'მოთამაშეები' : 'Players'}
+                  </h4>
                   <div className="grid grid-cols-1 gap-2">
-                    {filteredPlayers.map(pl => (
+                    {filteredPlayers.map((pl) => (
                       <div
                         key={pl.slug}
                         onClick={() => handleSelectResult(`/player/${pl.slug}`)}
-                        className="p-3 rounded-xl bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 hover:border-[#008ba3] cursor-pointer flex items-center justify-between transition"
+                        className="p-3 rounded-xl bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 cursor-pointer flex items-center justify-between transition"
                       >
-                        <div className="flex items-center space-x-3">
-                          <img src={sanitizeImageUrl(pl.image)} alt={pl.nameKa} onError={handleImageError} className="w-10 h-10 rounded-full object-cover border border-zinc-300" referrerPolicy="no-referrer" />
+                        <div className="flex items-center gap-3">
+                          <img
+                            src={sanitizeImageUrl(pl.image)}
+                            alt={pl.nameKa}
+                            onError={handleImageError}
+                            className="w-10 h-10 rounded-full object-cover border border-zinc-200"
+                            referrerPolicy="no-referrer"
+                          />
                           <div>
-                            <p className="text-sm font-bold text-zinc-900">{pl.nameKa} ({pl.nameEn})</p>
-                            <p className="text-xs text-[#008ba3] font-semibold">{pl.teamKa} #{pl.number} — {pl.position}</p>
+                            <p className="text-sm font-bold text-zinc-900">
+                              {pl.nameKa} ({pl.nameEn})
+                            </p>
+                            <p className="text-xs text-[#007a91] font-medium">
+                              {pl.teamKa} #{pl.number} · {pl.position}
+                            </p>
                           </div>
                         </div>
                         <ArrowRight className="w-4 h-4 text-zinc-400" />
@@ -294,18 +310,19 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </div>
               )}
 
-              {/* Teams matching */}
               {filteredTeams.length > 0 && (
                 <div>
-                  <h4 className="text-xs font-bold text-zinc-500 uppercase tracking-wider mb-2">ნაკრებები / National Teams</h4>
+                  <h4 className="text-xs font-semibold text-zinc-500 mb-2">
+                    {lang === 'ka' ? 'ნაკრებები' : 'National Teams'}
+                  </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {filteredTeams.map(t => (
+                    {filteredTeams.map((t) => (
                       <div
                         key={t.slug}
                         onClick={() => handleSelectResult(`/team/${t.slug}`)}
-                        className="p-3 rounded-xl bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 hover:border-[#008ba3] cursor-pointer flex items-center space-x-3 transition"
+                        className="p-3 rounded-xl bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 cursor-pointer flex items-center gap-3 transition"
                       >
-                        <span className="text-2xl">{t.flagEmoji}</span>
+                        <span className="text-xl">{t.flagEmoji}</span>
                         <div>
                           <p className="text-sm font-bold text-zinc-900">{t.nameKa}</p>
                           <p className="text-xs text-zinc-500">{t.nameEn}</p>
@@ -316,77 +333,88 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </div>
               )}
 
-              {/* Products matching */}
               {filteredProducts.length > 0 && (
                 <div>
-                  <h4 className="text-xs font-bold text-zinc-500 uppercase tracking-wider mb-2">მაისურები / Jerseys</h4>
+                  <h4 className="text-xs font-semibold text-zinc-500 mb-2">
+                    {lang === 'ka' ? 'მაისურები' : 'Jerseys'}
+                  </h4>
                   <div className="grid grid-cols-1 gap-2">
-                    {filteredProducts.map(prod => (
+                    {filteredProducts.map((prod) => (
                       <div
                         key={prod.id}
                         onClick={() => handleSelectResult(`/product/${prod.id}`)}
-                        className="p-3 rounded-xl bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 hover:border-[#008ba3] cursor-pointer flex items-center justify-between transition"
+                        className="p-3 rounded-xl bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 cursor-pointer flex items-center justify-between transition"
                       >
-                        <div className="flex items-center space-x-3">
-                          <img src={sanitizeImageUrl(prod.imageFront)} alt={prod.titleKa} onError={handleImageError} className="w-12 h-12 rounded-lg object-cover border border-zinc-300" referrerPolicy="no-referrer" />
+                        <div className="flex items-center gap-3">
+                          <img
+                            src={sanitizeImageUrl(prod.imageFront)}
+                            alt={prod.titleKa}
+                            onError={handleImageError}
+                            className="w-12 h-12 rounded-lg object-cover border border-zinc-200"
+                            referrerPolicy="no-referrer"
+                          />
                           <div>
                             <p className="text-sm font-bold text-zinc-900">{prod.titleKa}</p>
-                            <p className="text-xs text-zinc-500">{prod.nationalTeamKa} • {prod.kitType}</p>
+                            <p className="text-xs text-zinc-500">
+                              {prod.nationalTeamKa} · {prod.kitType}
+                            </p>
                           </div>
                         </div>
-                        <span className="text-sm font-extrabold text-[#008ba3]">{prod.price} ₾</span>
+                        <span className="text-sm font-bold text-zinc-950 font-mono tabular-nums">
+                          {prod.price} ₾
+                        </span>
                       </div>
                     ))}
                   </div>
                 </div>
               )}
 
-              {searchQuery.trim() && filteredPlayers.length === 0 && filteredTeams.length === 0 && filteredProducts.length === 0 && (
-                <div className="py-6 px-4 rounded-2xl bg-gradient-to-b from-zinc-50 to-cyan-50/40 border border-cyan-200/80 text-center space-y-4">
-                  <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-[#008ba3]/10 text-[#008ba3] text-xs font-mono font-bold">
-                    <Clock className="w-3.5 h-3.5" />
-                    <span>{lang === 'ka' ? 'ჩამოტანა შეკვეთით • 14-15 დღეში' : 'CUSTOM ORDER • 14-15 DAYS'}</span>
-                  </div>
+              {searchQuery.trim() &&
+                filteredPlayers.length === 0 &&
+                filteredTeams.length === 0 &&
+                filteredProducts.length === 0 && (
+                  <div className="py-6 px-5 rounded-xl bg-zinc-50 border border-zinc-200 text-center space-y-4">
+                    <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#007a91]">
+                      <Clock className="w-3.5 h-3.5" />
+                      <span>
+                        {lang === 'ka' ? 'ჩამოტანა შეკვეთით · 14-15 დღეში' : 'Custom Order · 14-15 Days'}
+                      </span>
+                    </div>
 
-                  <div className="space-y-1.5">
-                    <h4 className="text-base font-extrabold text-zinc-900">
-                      {lang === 'ka'
-                        ? `ვერ იპოვეთ "${searchQuery}"? ჩამოგიტანთ შეკვეთით!`
-                        : `Can't find "${searchQuery}"? We order it in 14-15 days!`}
-                    </h4>
-                    <p className="text-xs text-zinc-600 max-w-md mx-auto">
-                      {lang === 'ka'
-                        ? 'ნებისმიერი კლუბის, ნაკრების თუ რეტრო მოდელის მაისურს ჩამოგიტანთ სასურველი მოთამაშის სახელითა და ნომრით სულ რაღაც 14-15 დღეში.'
-                        : 'We can import any club, national team, or retro kit with custom name & number in just 14-15 days.'}
-                    </p>
-                  </div>
+                    <div className="space-y-1.5">
+                      <h4 className="text-base font-bold text-zinc-900">
+                        {lang === 'ka'
+                          ? `ვერ იპოვეთ "${searchQuery}"? ჩამოგიტანთ შეკვეთით.`
+                          : `Can't find "${searchQuery}"? We import it in 14-15 days.`}
+                      </h4>
+                      <p className="text-xs text-zinc-600 max-w-md mx-auto">
+                        {lang === 'ka'
+                          ? 'ნებისმიერი კლუბის, ნაკრების თუ რეტრო მოდელის მაისურს ჩამოგიტანთ სასურველი მოთამაშის სახელითა და ნომრით.'
+                          : 'We import any club, national team, or retro kit with official name and number printing.'}
+                      </p>
+                    </div>
 
-                  <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                    <a
-                      href="https://www.instagram.com/futt_universe/"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="px-4 py-2 rounded-xl bg-[#008ba3] text-white text-xs font-bold hover:bg-cyan-700 transition flex items-center space-x-1.5 shadow-sm"
-                    >
-                      <Instagram className="w-3.5 h-3.5" />
-                      <span>{lang === 'ka' ? 'შეკვეთა Instagram-ზე' : 'Order via Instagram'}</span>
-                    </a>
-                    <button
-                      onClick={() => handleSelectResult('/contact')}
-                      className="px-4 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-800 text-xs font-semibold hover:border-zinc-400 transition flex items-center space-x-1.5"
-                    >
-                      <Send className="w-3.5 h-3.5 text-[#008ba3]" />
-                      <span>{lang === 'ka' ? 'საკონტაქტო ფორმა' : 'Contact Form'}</span>
-                    </button>
-                    <button
-                      onClick={() => handleSelectResult('/shop')}
-                      className="px-3 py-2 text-zinc-500 hover:text-zinc-800 text-xs font-medium transition"
-                    >
-                      {lang === 'ka' ? 'სრული კატალოგი' : 'All Kits'}
-                    </button>
+                    <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                      <a
+                        href="https://www.instagram.com/futt_universe/"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="px-4 py-2 rounded-lg bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-semibold transition flex items-center gap-1.5"
+                      >
+                        <Instagram className="w-3.5 h-3.5" />
+                        <span>{lang === 'ka' ? 'შეკვეთა Instagram-ზე' : 'Order via Instagram'}</span>
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => handleSelectResult('/contact')}
+                        className="px-4 py-2 rounded-lg bg-white border border-zinc-300 text-zinc-800 text-xs font-semibold hover:border-zinc-400 transition flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Send className="w-3.5 h-3.5 text-[#007a91]" />
+                        <span>{lang === 'ka' ? 'საკონტაქტო ფორმა' : 'Contact Form'}</span>
+                      </button>
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
             </div>
           </div>
         </div>

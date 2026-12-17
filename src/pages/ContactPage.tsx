@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { MessageCircle, Instagram, Facebook, Truck, Mail, Send, Check, Clock } from 'lucide-react';
+import { MessageCircle, Instagram, Facebook, Truck, Send, Check, Clock, ArrowUpRight } from 'lucide-react';
 import { TikTokIcon } from '../components/TikTokIcon';
 import { dbAddContactMessage } from '../lib/firebase';
 
@@ -45,125 +45,154 @@ export const ContactPage: React.FC<ContactPageProps> = ({ lang }) => {
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
-      <div className="p-8 sm:p-12 rounded-3xl bg-gradient-to-r from-slate-950 via-[#12122b] to-slate-950 border border-slate-800 space-y-3 text-center sm:text-left">
-        <span className="text-xs font-mono font-bold text-[#00e5ff] uppercase tracking-widest">GET IN TOUCH</span>
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-white">
+      {/* Header */}
+      <header className="pb-6 border-b border-zinc-200 space-y-2">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#007a91]">
+          {lang === 'ka' ? 'კონტაქტი' : 'Get In Touch'}
+        </p>
+        <h1 className="text-3xl sm:text-4xl font-extrabold text-zinc-950 tracking-tight">
           {lang === 'ka' ? 'დაგვიკავშირდით FUT Universe-ს' : 'Contact FUT Universe'}
         </h1>
-        <p className="text-xs sm:text-sm text-slate-300">
+        <p className="text-sm text-zinc-600 max-w-2xl">
           {lang === 'ka'
-            ? 'შეკვეთები, 14-15 დღეში ინდივიდუალური ჩამოტანა, ზომების დაზუსტება და პრინტები.'
+            ? 'შეკვეთები, 14-15 დღეში ინდივიდუალური ჩამოტანა, ზომების დაზუსტება და ოფიციალური პრინტები.'
             : 'Orders, 14-15 day custom kit imports, size verification, and official prints in Tbilisi.'}
         </p>
-      </div>
+      </header>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        {/* Contact info channels */}
-        <div className="p-8 rounded-3xl bg-[#12122b] border border-slate-800 space-y-6">
-          <h2 className="text-lg font-bold text-white border-b border-slate-800 pb-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+        {/* Direct Social Channels */}
+        <div className="p-6 sm:p-7 rounded-2xl bg-white border border-zinc-200 space-y-5">
+          <h2 className="text-base font-bold text-zinc-950 pb-3 border-b border-zinc-100">
             {lang === 'ka' ? 'პირდაპირი სოციალური არხები' : 'Direct Social Channels'}
           </h2>
 
-          <div className="space-y-3">
-            {/* 14-15 Days Import Banner */}
-            <div className="p-4 rounded-2xl bg-gradient-to-r from-cyan-950/60 to-[#12122b] border border-cyan-500/40 flex items-center space-x-3 text-slate-300 text-xs shadow-lg">
-              <div className="w-9 h-9 rounded-xl bg-[#00e5ff]/20 text-[#00e5ff] flex items-center justify-center shrink-0">
-                <Clock className="w-5 h-5" />
+          <div className="space-y-2.5">
+            <div className="p-4 rounded-xl bg-zinc-50 border border-zinc-200 flex items-center gap-3 text-xs">
+              <div className="w-9 h-9 rounded-lg bg-white border border-zinc-200 text-[#007a91] flex items-center justify-center shrink-0">
+                <Clock className="w-4 h-4" />
               </div>
               <div>
-                <p className="font-bold text-white">{lang === 'ka' ? 'მაისურების ჩამოტანა • 14-15 დღეში' : 'Custom Kits • 14-15 Days'}</p>
-                <p className="text-slate-400 text-[11px]">{lang === 'ka' ? 'ჩამოგვაქვს ნებისმიერი კლუბის, ნაკრების თუ რეტრო მაისური' : 'Import any club, national team, or retro classic kit'}</p>
+                <p className="font-bold text-zinc-950">
+                  {lang === 'ka' ? 'მაისურების ჩამოტანა · 14-15 დღეში' : 'Custom Kits · 14-15 Days'}
+                </p>
+                <p className="text-zinc-600 text-[11px]">
+                  {lang === 'ka' ? 'ჩამოგვაქვს ნებისმიერი კლუბის, ნაკრების თუ რეტრო მაისური' : 'Import any club, national team, or retro classic kit'}
+                </p>
               </div>
             </div>
-            <a
-              href="https://www.tiktok.com/@fut.universe8"
-              target="_blank"
-              rel="noreferrer"
-              className="p-4 rounded-2xl bg-black hover:bg-zinc-900 border border-zinc-800 text-white flex items-center space-x-3 transition shadow-lg"
-            >
-              <div className="w-9 h-9 rounded-xl bg-zinc-800 flex items-center justify-center text-cyan-400">
-                <TikTokIcon className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="text-sm font-bold">TikTok Official</p>
-                <p className="text-xs text-slate-400">@fut.universe8</p>
-              </div>
-            </a>
 
             <a
               href="https://www.instagram.com/futt_universe/"
               target="_blank"
               rel="noreferrer"
-              className="p-4 rounded-2xl bg-gradient-to-r from-purple-950/60 to-pink-950/60 hover:from-purple-900/80 hover:to-pink-900/80 border border-pink-500/30 text-white flex items-center space-x-3 transition shadow-lg"
+              className="group p-4 rounded-xl bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 hover:border-zinc-400 flex items-center justify-between transition"
             >
-              <div className="w-9 h-9 rounded-xl bg-pink-500/20 flex items-center justify-center text-pink-400">
-                <Instagram className="w-5 h-5" />
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-zinc-950 text-white flex items-center justify-center shrink-0">
+                  <Instagram className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-zinc-950">Instagram Direct</p>
+                  <p className="text-xs text-zinc-500">@futt_universe</p>
+                </div>
               </div>
-              <div>
-                <p className="text-sm font-bold">Instagram Direct</p>
-                <p className="text-xs text-pink-200">@futt_universe</p>
-              </div>
+              <ArrowUpRight className="w-4 h-4 text-zinc-400 group-hover:text-zinc-950 transition" />
             </a>
 
             <a
               href="https://m.me/61590795092247"
               target="_blank"
               rel="noreferrer"
-              className="p-4 rounded-2xl bg-blue-950/60 hover:bg-blue-900/80 border border-blue-500/30 text-blue-100 flex items-center space-x-3 transition shadow-lg"
+              className="group p-4 rounded-xl bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 hover:border-zinc-400 flex items-center justify-between transition"
             >
-              <div className="w-9 h-9 rounded-xl bg-blue-500/20 flex items-center justify-center text-blue-400">
-                <MessageCircle className="w-5 h-5" />
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-white border border-zinc-200 text-[#007a91] flex items-center justify-center shrink-0">
+                  <MessageCircle className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-zinc-950">Facebook Messenger</p>
+                  <p className="text-xs text-zinc-500">Fut Universe Messenger</p>
+                </div>
               </div>
-              <div>
-                <p className="text-sm font-bold">Facebook Messenger Direct</p>
-                <p className="text-xs text-blue-200">Fut Universe Messenger</p>
+              <ArrowUpRight className="w-4 h-4 text-zinc-400 group-hover:text-zinc-950 transition" />
+            </a>
+
+            <a
+              href="https://www.tiktok.com/@fut.universe8"
+              target="_blank"
+              rel="noreferrer"
+              className="group p-4 rounded-xl bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 hover:border-zinc-400 flex items-center justify-between transition"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-white border border-zinc-200 text-zinc-900 flex items-center justify-center shrink-0">
+                  <TikTokIcon className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-zinc-950">TikTok</p>
+                  <p className="text-xs text-zinc-500">@fut.universe8</p>
+                </div>
               </div>
+              <ArrowUpRight className="w-4 h-4 text-zinc-400 group-hover:text-zinc-950 transition" />
             </a>
 
             <a
               href="https://www.facebook.com/p/Fut-Universe-61590795092247/"
               target="_blank"
               rel="noreferrer"
-              className="p-4 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 flex items-center space-x-3 transition"
+              className="group p-4 rounded-xl bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 hover:border-zinc-400 flex items-center justify-between transition"
             >
-              <Facebook className="w-5 h-5 text-blue-400" />
-              <div>
-                <p className="text-sm font-bold">Facebook Page</p>
-                <p className="text-xs text-slate-400">Fut-Universe</p>
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-white border border-zinc-200 text-zinc-900 flex items-center justify-center shrink-0">
+                  <Facebook className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-zinc-950">Facebook Page</p>
+                  <p className="text-xs text-zinc-500">Fut-Universe</p>
+                </div>
               </div>
+              <ArrowUpRight className="w-4 h-4 text-zinc-400 group-hover:text-zinc-950 transition" />
             </a>
 
-            <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 flex items-center space-x-3 text-slate-300 text-xs">
-              <Truck className="w-6 h-6 text-[#00e5ff] shrink-0" />
+            <div className="p-4 rounded-xl bg-zinc-50 border border-zinc-200 flex items-center gap-3 text-xs">
+              <div className="w-9 h-9 rounded-lg bg-white border border-zinc-200 text-[#007a91] flex items-center justify-center shrink-0">
+                <Truck className="w-4 h-4" />
+              </div>
               <div>
-                <p className="font-bold text-white">{lang === 'ka' ? 'ონლაინ მაღაზია & მიწოდება' : 'Online Store & Delivery'}</p>
-                <p className="text-slate-400">{lang === 'ka' ? 'სწრაფი მიწოდება თბილისსა და მთელ საქართველოში' : 'Fast delivery across Tbilisi and all Georgia'}</p>
+                <p className="font-bold text-zinc-950">
+                  {lang === 'ka' ? 'ონლაინ მაღაზია და მიწოდება' : 'Online Store & Delivery'}
+                </p>
+                <p className="text-zinc-600 text-[11px]">
+                  {lang === 'ka' ? 'სწრაფი მიწოდება თბილისსა და მთელ საქართველოში' : 'Fast delivery across Tbilisi and all Georgia'}
+                </p>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Contact form */}
-        <div className="p-8 rounded-3xl bg-[#12122b] border border-slate-800 space-y-4">
-          <h2 className="text-lg font-bold text-white border-b border-slate-800 pb-3">
-            {lang === 'ka' ? 'შეტყობინების გაგზავნა ადმინისტრაციასთან' : 'Send Message to Admin'}
+        {/* Contact Form */}
+        <div className="p-6 sm:p-7 rounded-2xl bg-white border border-zinc-200 space-y-5">
+          <h2 className="text-base font-bold text-zinc-950 pb-3 border-b border-zinc-100">
+            {lang === 'ka' ? 'შეტყობინების გაგზავნა' : 'Send a Message'}
           </h2>
 
           {submitted ? (
-            <div className="p-6 rounded-2xl bg-emerald-950/80 border border-emerald-500/40 text-emerald-200 text-center space-y-3">
-              <Check className="w-10 h-10 text-emerald-400 mx-auto" />
-              <p className="text-sm font-bold text-emerald-300">
-                {lang === 'ka' ? 'შეტყობინება წარმატებით გაიგზავნა ადმინ პანელში!' : 'Message Sent to Admin Panel!'}
+            <div className="p-6 rounded-xl bg-emerald-50 border border-emerald-200 text-center space-y-3">
+              <Check className="w-9 h-9 text-emerald-700 mx-auto" />
+              <p className="text-sm font-bold text-emerald-950">
+                {lang === 'ka' ? 'შეტყობინება წარმატებით გაიგზავნა' : 'Message Sent Successfully'}
               </p>
-              <p className="text-xs text-emerald-200">
-                ჩვენი გუნდი დაგიკავშირდებათ უახლოეს დროში. ასევე შეგიძლიათ მოგვწეროთ პირდაპირ Instagram-ზე ან Messenger-ში.
+              <p className="text-xs text-emerald-800 leading-relaxed">
+                {lang === 'ka'
+                  ? 'ჩვენი გუნდი დაგიკავშირდებათ უახლოეს დროში. სწრაფი პასუხისთვის მოგვწერეთ Instagram-ზე ან Messenger-ში.'
+                  : 'Our team will get back to you shortly. For the fastest response, reach us on Instagram or Messenger.'}
               </p>
               <div className="flex justify-center gap-2 pt-2">
                 <a
                   href="https://www.instagram.com/futt_universe/"
                   target="_blank"
                   rel="noreferrer"
-                  className="px-4 py-2 rounded-xl bg-pink-600 text-white font-bold text-xs flex items-center space-x-1"
+                  className="px-4 py-2 rounded-lg bg-zinc-950 hover:bg-zinc-800 text-white font-semibold text-xs inline-flex items-center gap-1.5"
                 >
                   <Instagram className="w-3.5 h-3.5" />
                   <span>Instagram</span>
@@ -172,58 +201,68 @@ export const ContactPage: React.FC<ContactPageProps> = ({ lang }) => {
                   href="https://m.me/61590795092247"
                   target="_blank"
                   rel="noreferrer"
-                  className="px-4 py-2 rounded-xl bg-blue-600 text-white font-bold text-xs flex items-center space-x-1"
+                  className="px-4 py-2 rounded-lg bg-white hover:bg-zinc-100 border border-zinc-300 text-zinc-900 font-semibold text-xs inline-flex items-center gap-1.5"
                 >
-                  <MessageCircle className="w-3.5 h-3.5" />
+                  <MessageCircle className="w-3.5 h-3.5 text-[#007a91]" />
                   <span>Messenger</span>
                 </a>
               </div>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-              <div className="space-y-1">
-                <label className="font-mono text-slate-400 uppercase">{lang === 'ka' ? 'სახელი' : 'Name'}</label>
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-semibold text-zinc-600 uppercase tracking-wider block">
+                  {lang === 'ka' ? 'სახელი' : 'Name'}
+                </label>
                 <input
                   type="text"
                   required
                   placeholder={lang === 'ka' ? 'თქვენი სახელი...' : 'Your name...'}
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-slate-100 focus:outline-none focus:border-[#00e5ff]"
+                  className="w-full bg-zinc-50 border border-zinc-300 rounded-xl px-4 py-3 text-sm text-zinc-950 placeholder-zinc-400 focus:outline-none focus:border-zinc-950 focus:bg-white transition"
                 />
               </div>
 
-              <div className="space-y-1">
-                <label className="font-mono text-slate-400 uppercase">{lang === 'ka' ? 'Instagram / Facebook პროფილი ან საკონტაქტო' : 'Social Handle or Contact'}</label>
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-semibold text-zinc-600 uppercase tracking-wider block">
+                  {lang === 'ka' ? 'Instagram / Facebook ან საკონტაქტო' : 'Social Handle or Contact'}
+                </label>
                 <input
                   type="text"
                   required
-                  placeholder={lang === 'ka' ? '@username ან პროფილი' : '@username or contact info'}
+                  placeholder={lang === 'ka' ? '@username ან ნომერი' : '@username or phone'}
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-slate-100 focus:outline-none focus:border-[#00e5ff]"
+                  className="w-full bg-zinc-50 border border-zinc-300 rounded-xl px-4 py-3 text-sm text-zinc-950 placeholder-zinc-400 focus:outline-none focus:border-zinc-950 focus:bg-white transition"
                 />
               </div>
 
-              <div className="space-y-1">
-                <label className="font-mono text-slate-400 uppercase">{lang === 'ka' ? 'შეტყობინება / სასურველი მაისური' : 'Message'}</label>
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-semibold text-zinc-600 uppercase tracking-wider block">
+                  {lang === 'ka' ? 'შეტყობინება / სასურველი მაისური' : 'Message'}
+                </label>
                 <textarea
                   rows={4}
                   required
                   placeholder={lang === 'ka' ? 'რომელი მოთამაშის ან ნაკრების მაისური გსურთ?' : 'Which jersey are you looking for?'}
                   value={formData.message}
                   onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-slate-100 focus:outline-none focus:border-[#00e5ff]"
+                  className="w-full bg-zinc-50 border border-zinc-300 rounded-xl px-4 py-3 text-sm text-zinc-950 placeholder-zinc-400 focus:outline-none focus:border-zinc-950 focus:bg-white transition"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full py-3.5 rounded-xl bg-[#00e5ff] hover:bg-[#33ebff] disabled:opacity-50 text-black font-extrabold text-xs flex items-center justify-center space-x-2 transition shadow-lg shadow-cyan-500/20"
+                className="w-full py-3.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 disabled:opacity-50 text-white font-semibold text-sm flex items-center justify-center gap-2 transition"
               >
                 <Send className="w-4 h-4" />
-                <span>{isSubmitting ? (lang === 'ka' ? 'იგზავნება...' : 'Sending...') : (lang === 'ka' ? 'შეტყობინების გაგზავნა' : 'Send Message')}</span>
+                <span>
+                  {isSubmitting
+                    ? (lang === 'ka' ? 'იგზავნება...' : 'Sending...')
+                    : (lang === 'ka' ? 'შეტყობინების გაგზავნა' : 'Send Message')}
+                </span>
               </button>
             </form>
           )}
