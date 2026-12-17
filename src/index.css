@@ -1,40 +1,53 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: 'Plus Jakarta Sans', 'Noto Sans Georgian', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Barlow Condensed', 'Noto Sans Georgian', sans-serif;
+  --font-mono: 'IBM Plex Mono', 'Noto Sans Georgian', monospace;
+}
+
 @layer base {
+  html {
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
   body {
-    font-family: 'Outfit', 'Noto Sans Georgian', -apple-system, sans-serif;
+    font-family: var(--font-sans);
     background-color: #fcfcfd;
     color: #18181b;
   }
 
   h1, h2, h3, .font-display {
-    font-family: 'Syne', 'Outfit', 'Noto Sans Georgian', sans-serif;
+    font-family: var(--font-display);
   }
 }
 
-/* Bold Typography Theme Utility Classes - Light Mode */
+/* Editorial Athletic Typography Utility Classes */
 .display-huge {
-  font-family: 'Outfit', 'Syne', sans-serif;
+  font-family: var(--font-display);
   font-size: clamp(3.2rem, 11vw, 9.5rem);
-  line-height: 0.82;
-  letter-spacing: -0.05em;
-  font-weight: 900;
+  line-height: 0.88;
+  letter-spacing: -0.02em;
+  font-weight: 800;
   text-transform: uppercase;
 }
 
 .display-large {
-  font-family: 'Outfit', 'Syne', sans-serif;
-  font-size: clamp(2rem, 6vw, 4.5rem);
-  line-height: 0.88;
-  letter-spacing: -0.04em;
-  font-weight: 900;
+  font-family: var(--font-display);
+  font-size: clamp(2.1rem, 5.5vw, 4.5rem);
+  line-height: 0.94;
+  letter-spacing: -0.015em;
+  font-weight: 800;
   text-transform: uppercase;
 }
 
 .micro-label {
-  font-size: 10px;
+  font-family: var(--font-sans);
+  font-size: 11px;
   text-transform: uppercase;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.14em;
   font-weight: 700;
   color: #71717a;
 }
@@ -114,3 +127,46 @@
 .animate-spark-out {
   animation: sparkOut 0.4s ease-out forwards;
 }
+
+/* ============================================================================
+ * CHRISTMAS & NEW YEAR THEME (scoped under .holiday-theme)
+ * Safe to delete this block after New Year or toggle HOLIDAY_THEME_ENABLED=false
+ * ============================================================================ */
+.holiday-theme {
+  background-color: #f4f8fb;
+  background-image:
+    radial-gradient(circle at 12% 0%, rgba(16, 185, 129, 0.08), transparent 36%),
+    radial-gradient(circle at 88% 8%, rgba(220, 38, 38, 0.06), transparent 34%),
+    radial-gradient(circle at 50% 100%, rgba(229, 190, 103, 0.08), transparent 45%);
+}
+
+.holiday-theme .bold-card {
+  border-color: #dce7ef;
+}
+
+.holiday-theme .bold-card:hover {
+  border-color: #b91c1c;
+  box-shadow: 0 14px 32px -12px rgba(10, 29, 22, 0.16);
+}
+
+@keyframes holidayTwinkle {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.88);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+}
+
+.holiday-bulb {
+  animation: holidayTwinkle 2.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holiday-bulb {
+    animation: none;
+  }
+}
+

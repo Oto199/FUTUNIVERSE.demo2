@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Search, ShoppingBag, Menu, X, ArrowRight, ShieldCheck, Sparkles, MessageCircle, SlidersHorizontal, BookOpen, Instagram, Clock, Send } from 'lucide-react';
 import { Product, PlayerInfo, TeamInfo } from '../types';
 import { sanitizeImageUrl, handleImageError } from '../lib/imageUtils';
+import { HOLIDAY_THEME_ENABLED } from '../lib/holidayTheme';
+import { HolidayGarland } from './holiday/HolidayGarland';
 
 interface NavbarProps {
   currentPath: string;
@@ -60,7 +62,14 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-zinc-200">
+    <header
+      className={`sticky top-0 z-50 backdrop-blur-md border-b ${
+        HOLIDAY_THEME_ENABLED
+          ? 'bg-white/95 border-emerald-900/15 shadow-sm'
+          : 'bg-white/95 border-zinc-200'
+      }`}
+    >
+      {HOLIDAY_THEME_ENABLED && <HolidayGarland lang={lang} />}
       {/* Main Navbar */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
         {/* Brand Logo */}
@@ -68,7 +77,13 @@ export const Navbar: React.FC<NavbarProps> = ({
           onClick={() => navigate('/')}
           className="cursor-pointer flex items-center space-x-5 group select-none"
         >
-          <div className="relative w-12 h-12 rounded-xl bg-black border border-zinc-800 flex items-center justify-center shadow-md group-hover:border-[#008ba3] group-hover:shadow-cyan-500/20 transition duration-300 overflow-hidden shrink-0">
+          <div
+            className={`relative w-12 h-12 rounded-xl bg-black border flex items-center justify-center shadow-md transition duration-300 overflow-hidden shrink-0 ${
+              HOLIDAY_THEME_ENABLED
+                ? 'border-amber-400/70 group-hover:border-red-500 shadow-amber-500/15'
+                : 'border-zinc-800 group-hover:border-[#008ba3] group-hover:shadow-cyan-500/20'
+            }`}
+          >
             <img 
               src="/logo.png" 
               alt="FUT Universe Logo" 
@@ -78,8 +93,8 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
           <div className="flex flex-col">
             <div className="flex items-center space-x-2">
-              <span className="font-black text-2xl tracking-wider text-zinc-900 uppercase group-hover:text-[#008ba3] transition duration-300 font-display">
-                FUT <span className="text-[#008ba3] font-mono group-hover:text-cyan-500">UNIVERSE</span>
+              <span className="font-extrabold text-2xl tracking-wide text-zinc-900 uppercase group-hover:text-[#008ba3] transition duration-300 font-display">
+                FUT <span className="text-[#008ba3] group-hover:text-cyan-500">UNIVERSE</span>
               </span>
             </div>
             <span className="text-[10px] font-bold text-zinc-400 tracking-widest uppercase -mt-0.5 group-hover:text-zinc-600 transition">

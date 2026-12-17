@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { MessageCircle, ArrowLeft, ShieldCheck, Truck, Sparkles, Check, Share2, Info, ArrowRight, Instagram, Clock, Send } from 'lucide-react';
+import { MessageCircle, ArrowLeft, ShieldCheck, Truck, Sparkles, Check, Share2, Info, ArrowRight, Instagram, Clock, Send, Gift } from 'lucide-react';
 import { Product, Size, PlayerInfo } from '../types';
 import { ProductCard } from '../components/ProductCard';
 import { handleImageError, sanitizeImageUrl } from '../lib/imageUtils';
+import { HOLIDAY_THEME_ENABLED, SavedHolidayGift, getActiveGiftForProduct, loadHolidayGiftAsync } from '../lib/holidayTheme';
 
 interface ProductPageProps {
   productId: string;
@@ -24,6 +25,9 @@ export const ProductPage: React.FC<ProductPageProps> = ({
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [isCopied, setIsCopied] = useState(false);
   const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
+  const [activeGift, setActiveGift] = useState<SavedHolidayGift | null>(() =>
+    HOLIDAY_THEME_ENABLED ? getActiveGiftForProduct(productId) : null
+  );
 
   useEffect(() => {
     if (product?.sizes?.length) {
@@ -31,6 +35,24 @@ export const ProductPage: React.FC<ProductPageProps> = ({
     }
     setActiveImageIndex(0);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    if (!HOLIDAY_THEME_ENABLED) {
+      setActiveGift(null);
+      return;
+    }
+    const syncGift = getActiveGiftForProduct(productId);
+    setActiveGift(syncGift);
+    if (!syncGift) {
+      let active = true;
+      loadHolidayGiftAsync().then((saved) => {
+        if (active && saved && saved.productId === productId) {
+          setActiveGift(saved);
+        }
+      });
+      return () => {
+        active = false;
+      };
+    }
   }, [productId, product]);
 
   if (!product) {
@@ -186,16 +208,45 @@ export const ProductPage: React.FC<ProductPageProps> = ({
           </div>
 
           {/* Price display */}
-          <div className="p-4 rounded-2xl bg-[#12122b] border border-slate-800 flex items-center justify-between">
+          <div
+            className={`p-4 rounded-2xl border flex items-center justify-between gap-3 ${
+              activeGift
+                ? 'bg-gradient-to-r from-[#0a1d16] via-[#0e1b24] to-[#1a0d14] border-amber-300/40'
+                : 'bg-[#12122b] border-slate-800'
+            }`}
+          >
             <div>
-              <span className="text-xs text-slate-400 block">{lang === 'ka' ? 'ფასი (GEL):' : 'Price:'}</span>
-              <span className="text-3xl font-extrabold text-[#00e5ff] font-mono">{product.price} ₾</span>
-              {product.originalPrice && (
-                <span className="text-sm text-slate-500 line-through font-mono ml-2">{product.originalPrice} ₾</span>
+              {activeGift ? (
+                <>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-300 mb-0.5">
+                    <Gift className="w-3.5 h-3.5" />
+                    <span>
+                      {lang === 'ka'
+                        ? `საახალწლო საჩუქარი -30% (${activeGift.code})`
+                        : `New Year Gift -30% (${activeGift.code})`}
+                    </span>
+                  </span>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-3xl font-extrabold text-amber-300 font-mono tabular-nums">
+                      {activeGift.salePrice} ₾
+                    </span>
+                    <span className="text-sm text-slate-400 line-through font-mono tabular-nums">
+                      {activeGift.regularPrice} ₾
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <span className="text-xs text-slate-400 block">{lang === 'ka' ? 'ფასი (GEL):' : 'Price:'}</span>
+                  <span className="text-3xl font-extrabold text-[#00e5ff] font-mono tabular-nums">{product.price} ₾</span>
+                  {product.originalPrice && (
+                    <span className="text-sm text-slate-500 line-through font-mono ml-2 tabular-nums">{product.originalPrice} ₾</span>
+                  )}
+                </>
               )}
             </div>
-            <div className="text-right">
-              <span className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+            <div className="text-right shrink-0">
+              <span className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 whitespace-nowrap">
                 ✓ {lang === 'ka' ? 'მარაგშია თბილისში' : 'In Stock Tbilisi'}
               </span>
             </div>

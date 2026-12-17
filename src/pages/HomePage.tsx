@@ -15,6 +15,8 @@ import { handleImageError, sanitizeImageUrl } from '../lib/imageUtils';
 import { formatDaysAgo } from '../lib/dateUtils';
 import { INITIAL_PRODUCTS } from '../data/initialData';
 import { isBlackFridayActive } from '../lib/promo';
+import { HOLIDAY_THEME_ENABLED } from '../lib/holidayTheme';
+import { HolidayGiftBox } from '../components/holiday/HolidayGiftBox';
 
 interface HomePageProps {
   products: Product[];
@@ -144,17 +146,35 @@ export const HomePage: React.FC<HomePageProps> = ({
 
             {/* Overlay text / CTA overlay */}
             <div className="absolute inset-0 pointer-events-none bg-gradient-to-t from-[#050508]/90 via-transparent to-[#050508]/60 flex flex-col items-center justify-between p-6 sm:p-10 text-center z-20">
-              <div className="pointer-events-auto backdrop-blur-md bg-black/80 px-5 py-2.5 rounded-full border border-white/20 shadow-2xl flex items-center space-x-3">
+              <div
+                className={`pointer-events-auto backdrop-blur-md bg-black/80 px-5 py-2.5 rounded-full border shadow-2xl flex items-center space-x-3 ${
+                  HOLIDAY_THEME_ENABLED ? 'border-amber-300/45' : 'border-white/20'
+                }`}
+              >
                 <img src="/logo.png" alt="FUT Universe Logo" className="w-6 h-6 rounded-full object-contain border border-[#00e5ff]/60 bg-black" referrerPolicy="no-referrer" />
                 <span className="text-xs font-black uppercase tracking-widest text-white">
-                  FUT UNIVERSE • {lang === 'ka' ? 'თბილისის საფეხბურთო გალერეა' : 'TBILISI FOOTBALL GALLERY'}
+                  {HOLIDAY_THEME_ENABLED
+                    ? lang === 'ka'
+                      ? 'FUT UNIVERSE • შობა-ახალი წელი 2027'
+                      : 'FUT UNIVERSE • HOLIDAY EDITION 2027'
+                    : `FUT UNIVERSE • ${lang === 'ka' ? 'თბილისის საფეხბურთო გალერეა' : 'TBILISI FOOTBALL GALLERY'}`}
                 </span>
               </div>
 
-              <div className="pointer-events-auto max-w-xl space-y-3 bg-black/85 backdrop-blur-md p-6 sm:p-8 rounded-2xl border border-white/20 shadow-2xl">
+              <div
+                className={`pointer-events-auto max-w-xl space-y-3 bg-black/85 backdrop-blur-md p-6 sm:p-8 rounded-2xl border shadow-2xl ${
+                  HOLIDAY_THEME_ENABLED ? 'border-amber-300/35' : 'border-white/20'
+                }`}
+              >
                 <div className="flex items-center justify-center space-x-2.5">
                   <img src="/logo.png" alt="FUT Universe" className="w-8 h-8 rounded-xl border border-cyan-400/50 shadow-lg shadow-cyan-500/20 object-contain bg-black p-0.5" referrerPolicy="no-referrer" />
-                  <span className="text-xs font-mono font-bold text-[#00e5ff] tracking-widest uppercase">FUT UNIVERSE</span>
+                  <span
+                    className={`text-xs font-mono font-bold tracking-widest uppercase ${
+                      HOLIDAY_THEME_ENABLED ? 'text-amber-300' : 'text-[#00e5ff]'
+                    }`}
+                  >
+                    {HOLIDAY_THEME_ENABLED ? 'FUT UNIVERSE · 2027' : 'FUT UNIVERSE'}
+                  </span>
                 </div>
                 <h2 className="text-xl sm:text-3xl font-black text-white uppercase tracking-tight">
                   {lang === 'ka' ? 'ყველაფერი საფეხბურთო ორბიტის გარშემო.' : 'EVERYTHING AROUND FOOTBALL’S ORBIT'}
@@ -195,6 +215,11 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
         </div>
       </div>
+
+      {/* CHRISTMAS & NEW YEAR INTERACTIVE GIFT BOX (-30% RANDOM SHIRT) */}
+      {HOLIDAY_THEME_ENABLED && (
+        <HolidayGiftBox products={validProducts} navigate={navigate} lang={lang} />
+      )}
 
       {/* BLACK FRIDAY 🖤🔥 BANNER & SHOWCASE (NOV 27-30 • EVERYTHING 49 GEL) — hidden automatically after Nov 30 */}
       {showBlackFriday && (

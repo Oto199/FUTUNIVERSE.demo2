@@ -14,6 +14,8 @@ import { ContactPage } from './pages/ContactPage';
 import { CollectionPage } from './pages/CollectionPage';
 import { findCollection } from './lib/collections';
 import { AdminPage } from './pages/AdminPage';
+import { HOLIDAY_THEME_ENABLED } from './lib/holidayTheme';
+import { HolidaySnowfall } from './components/holiday/HolidaySnowfall';
 
 import { INITIAL_PRODUCTS, INITIAL_PLAYERS, INITIAL_TEAMS, INITIAL_BLOG_POSTS } from './data/initialData';
 import { Product, PlayerInfo, TeamInfo, BlogPost } from './types';
@@ -832,8 +834,15 @@ export default function App() {
     );
   }
 
+  const isHolidayActive = HOLIDAY_THEME_ENABLED && pathWithoutQuery !== '/admin';
+
   return (
-    <div className="bg-[#fcfcfd] min-h-screen text-zinc-900 flex flex-col justify-between font-sans selection:bg-[#00e5ff] selection:text-black">
+    <div
+      className={`${
+        isHolidayActive ? 'holiday-theme' : 'bg-[#fcfcfd]'
+      } min-h-screen text-zinc-900 flex flex-col justify-between font-sans selection:bg-[#00e5ff] selection:text-black`}
+    >
+      {isHolidayActive && <HolidaySnowfall />}
       <SEOHead
         currentPath={currentPath}
         lang={lang}
