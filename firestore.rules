@@ -1,20 +1,49 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // Admins: Google accounts signed in through the admin panel.
+    // Keep this list the same as VITE_ADMIN_EMAILS and ADMIN_EMAILS in Netlify.
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() in [
+          'REPLACE_WITH_ADMIN_EMAIL@gmail.com'
+        ];
+    }
+
+    // Catalog: everyone can read, only admins can change it
     match /products/{productId} {
-      allow read, write: if true;
+      allow read: if true;
+      allow write: if isAdmin();
     }
     match /players/{playerSlug} {
-      allow read, write: if true;
+      allow read: if true;
+      allow write: if isAdmin();
     }
     match /teams/{teamSlug} {
-      allow read, write: if true;
+      allow read: if true;
+      allow write: if isAdmin();
     }
     match /blogPosts/{postSlug} {
-      allow read, write: if true;
+      allow read: if true;
+      allow write: if isAdmin();
     }
+
+    // Contact form: anyone can send a message; only admins can read or delete messages
     match /contactMessages/{messageId} {
-      allow read, write: if true;
+      allow create: if request.resource.data.keys().hasOnly(['id', 'name', 'contact', 'message', 'date'])
+        && request.resource.data.id == messageId
+        && request.resource.data.name is string && request.resource.data.name.size() <= 200
+        && request.resource.data.contact is string && request.resource.data.contact.size() <= 200
+        && request.resource.data.message is string && request.resource.data.message.size() <= 5000
+        && request.resource.data.date is string && request.resource.data.date.size() <= 100;
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Connection check used by the app on startup
+    match /_connection_test_/{docId} {
+      allow read: if true;
     }
   }
 }

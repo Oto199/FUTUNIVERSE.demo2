@@ -1,4 +1,5 @@
 import { analyzeJerseyPhotos } from '../../server/analyzeJersey.js';
+import { verifyAdminToken } from '../../server/verifyAdmin.js';
 
 const JSON_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8'
@@ -36,13 +37,9 @@ export async function handler(event: {
     };
   }
 
+  // Only a signed-in admin (Google account listed in ADMIN_EMAILS) may use the AI analysis
   const headers = event.headers || {};
-  const authHeader = headers.authorization || headers.Authorization || '';
-  const secretHeader = headers['x-admin-secret'] || headers['X-Admin-Secret'] || '';
-  const validSecrets = ['shotarameqeni', 'fut2026'];
-  const isAuthorized =
-    validSecrets.some(v => authHeader === `Bearer ${v}`) ||
-    validSecrets.includes(String(body?.adminSecret || secretHeader));
+  const isAuthorized = !!(await verifyAdminToken(headers.authorization || headers.Authorization));
 
   if (!isAuthorized) {
     return {

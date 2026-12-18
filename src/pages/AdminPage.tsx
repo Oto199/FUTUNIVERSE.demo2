@@ -7,6 +7,8 @@ import { subscribeContactMessages, dbDeleteContactMessage } from '../lib/firebas
 import { optimizeProductImages, compressImage, FALLBACK_JERSEY_IMAGE, INLINE_SVG_JERSEY } from '../lib/imageUtils';
 import { AI_PRICING_TIERS, AI_PRICING_TIER_LIST, BLACK_FRIDAY_PRICE, PricingTierId } from '../lib/pricingTiers';
 import { formatDaysAgo } from '../lib/dateUtils';
+import { watchAdminUser, isAdminUser, signInAdmin, signOutAdmin, adminAuthHeader, ADMIN_EMAILS } from '../lib/adminAuth';
+import type { User } from 'firebase/auth';
 import { INITIAL_PRODUCTS } from '../data/initialData';
 
 interface AdminPageProps {
@@ -173,9 +175,20 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   onDeleteBlogPost,
   lang
 }) => {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [password, setPassword] = useState('');
+  // Google sign-in (Firebase Auth). Database rules enforce the same admin list on the server.
+  const [adminUser, setAdminUser] = useState<User | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
   const [authError, setAuthError] = useState('');
+  const isAuthenticated = isAdminUser(adminUser);
+
+  useEffect(
+    () =>
+      watchAdminUser(user => {
+        setAdminUser(user);
+        setAuthChecked(true);
+      }),
+    []
+  );
 
   const [activeTab, setActiveTab] = useState<'products' | 'instagram' | 'gallery' | 'blog' | 'messages'>('products');
   const [contactMessages, setContactMessages] = useState<Array<{ id: string; name: string; contact: string; message: string; date: string }>>([]);
@@ -309,19 +322,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     }
   };
 
-  const fetchContactMessages = async () => {
-    try {
-      const res = await fetch('/api/contact-messages', {
-        headers: { Authorization: 'Bearer shotarameqeni' }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setContactMessages(data);
-      }
-    } catch (err) {
-      console.error('Error fetching contact messages:', err);
-    }
-  };
+  // Messages come live from the database (admin-only by the security rules); refresh re-subscribes
+  const [messagesRefresh, setMessagesRefresh] = useState(0);
+  const fetchContactMessages = () => setMessagesRefresh(n => n + 1);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -330,18 +333,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           setContactMessages(messages);
         }
       });
-      fetchContactMessages();
       return () => unsub();
     }
-  }, [isAuthenticated, activeTab]);
+  }, [isAuthenticated, activeTab, messagesRefresh]);
 
   const handleDeleteMessage = async (id: string) => {
     try {
       await dbDeleteContactMessage(id);
-      fetch(`/api/contact-messages/${id}`, {
-        method: 'DELETE',
-        headers: { Authorization: 'Bearer shotarameqeni' }
-      }).catch(() => {});
       setContactMessages(prev => prev.filter(m => m.id !== id));
     } catch (err) {
       console.error('Error deleting message:', err);
@@ -442,13 +440,17 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     reader.readAsDataURL(file);
   };
 
-  const handleLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (password === 'shotarameqeni') {
-      setIsAuthenticated(true);
-      setAuthError('');
-    } else {
-      setAuthError('არასწორი პაროლი!');
+  const handleLogin = async () => {
+    setAuthError('');
+    try {
+      const user = await signInAdmin();
+      if (!isAdminUser(user)) {
+        setAuthError(`${user.email || 'ეს ანგარიში'} არ არის ადმინისტრატორი.`);
+      }
+    } catch (err: any) {
+      if (err?.code !== 'auth/popup-closed-by-user' && err?.code !== 'auth/cancelled-popup-request') {
+        setAuthError(`შესვლა ვერ მოხერხდა: ${err?.code || err?.message || err}`);
+      }
     }
   };
 
@@ -611,12 +613,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': 'Bearer shotarameqeni'
+          ...(await adminAuthHeader())
         },
         body: JSON.stringify({
           frontImage: safeFront,
-          backImage: safeBack,
-          adminSecret: 'shotarameqeni'
+          backImage: safeBack
         })
       });
 
@@ -895,28 +896,39 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               FUT Universe ადმინ პანელი
             </h1>
             <p className="text-xs text-slate-400 mt-1">
-              შეიყვანეთ ადმინისტრატორის პაროლი
+              შედით ადმინისტრატორის Google ანგარიშით
             </p>
           </div>
 
-          <form onSubmit={handleLogin} className="space-y-4">
-            <input
-              type="password"
-              placeholder="ადმინ პაროლი..."
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-sm text-center text-white focus:outline-none focus:border-[#00e5ff]"
-            />
+          <div className="space-y-4">
+            {!authChecked ? (
+              <p className="text-xs text-slate-400">იტვირთება...</p>
+            ) : adminUser && !isAuthenticated ? (
+              <p className="text-xs text-red-400">
+                {adminUser.email} არ არის ადმინისტრატორი.
+              </p>
+            ) : null}
+
+            {ADMIN_EMAILS.length === 0 && (
+              <p className="text-xs text-amber-400">ადმინის ანგარიში ჯერ არ არის მითითებული (VITE_ADMIN_EMAILS).</p>
+            )}
 
             {authError && <p className="text-xs text-red-400">{authError}</p>}
 
             <button
-              type="submit"
+              type="button"
+              onClick={handleLogin}
               className="w-full py-3 rounded-xl bg-[#00e5ff] text-black font-extrabold text-xs shadow-lg shadow-cyan-500/20"
             >
-              შესვლა (Login)
+              Google-ით შესვლა (Sign in with Google)
             </button>
-          </form>
+
+            {adminUser && (
+              <button type="button" onClick={() => signOutAdmin()} className="w-full text-xs text-slate-400 hover:text-white">
+                სხვა ანგარიშით შესვლა (Sign out)
+              </button>
+            )}
+          </div>
         </div>
       </div>
     );
