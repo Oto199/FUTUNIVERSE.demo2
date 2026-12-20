@@ -1,49 +1,98 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { SEOHead } from './components/SEOHead';
 import { HomePage } from './pages/HomePage';
-import { ShopPage } from './pages/ShopPage';
-import { ProductPage } from './pages/ProductPage';
-import { PlayerLandingPage } from './pages/PlayerLandingPage';
-import { TeamLandingPage } from './pages/TeamLandingPage';
-import { JournalPage } from './pages/JournalPage';
-import { BlogPostPage } from './pages/BlogPostPage';
-import { AboutPage } from './pages/AboutPage';
-import { ContactPage } from './pages/ContactPage';
-import { CollectionPage } from './pages/CollectionPage';
 import { findCollection } from './lib/collections';
-import { AdminPage } from './pages/AdminPage';
 import { HOLIDAY_THEME_ENABLED } from './lib/holidayTheme';
-import { HolidaySnowfall } from './components/holiday/HolidaySnowfall';
 
 import { INITIAL_PRODUCTS, INITIAL_PLAYERS, INITIAL_TEAMS, INITIAL_BLOG_POSTS } from './data/initialData';
 import { Product, PlayerInfo, TeamInfo, BlogPost } from './types';
-import { 
-  subscribeProducts, 
-  subscribePlayers, 
-  subscribeTeams, 
-  subscribeBlogPosts,
-  dbAddProduct,
-  dbUpdateProduct,
-  dbDeleteProduct,
-  dbAddBlogPost,
-  dbUpdateBlogPost,
-  dbDeleteBlogPost
-} from './lib/firebase';
 import { getCachedData, setCachedData } from './lib/storageCache';
+import { endExpiredPromo, isBlackFridayActive, stripExpiredPromoText } from './lib/promo';
+import { optimizeProductImages, FALLBACK_JERSEY_IMAGE, sanitizeImageUrl, isBrokenImageUrl, INLINE_SVG_JERSEY } from './lib/imageUtils';
+
+// Route-level code splitting: only the HomePage loads initially.
+// Secondary pages (including the 134KB AdminPage) are loaded on demand or prefetched gently during browser idle time.
+const loadShopPage = () => import('./pages/ShopPage');
+const loadProductPage = () => import('./pages/ProductPage');
+const loadPlayerLandingPage = () => import('./pages/PlayerLandingPage');
+const loadTeamLandingPage = () => import('./pages/TeamLandingPage');
+const loadJournalPage = () => import('./pages/JournalPage');
+const loadBlogPostPage = () => import('./pages/BlogPostPage');
+const loadAboutPage = () => import('./pages/AboutPage');
+const loadContactPage = () => import('./pages/ContactPage');
+const loadCollectionPage = () => import('./pages/CollectionPage');
+const loadAdminPage = () => import('./pages/AdminPage');
+
+const ShopPage = lazy(() => loadShopPage().then(m => ({ default: m.ShopPage })));
+const ProductPage = lazy(() => loadProductPage().then(m => ({ default: m.ProductPage })));
+const PlayerLandingPage = lazy(() => loadPlayerLandingPage().then(m => ({ default: m.PlayerLandingPage })));
+const TeamLandingPage = lazy(() => loadTeamLandingPage().then(m => ({ default: m.TeamLandingPage })));
+const JournalPage = lazy(() => loadJournalPage().then(m => ({ default: m.JournalPage })));
+const BlogPostPage = lazy(() => loadBlogPostPage().then(m => ({ default: m.BlogPostPage })));
+const AboutPage = lazy(() => loadAboutPage().then(m => ({ default: m.AboutPage })));
+const ContactPage = lazy(() => loadContactPage().then(m => ({ default: m.ContactPage })));
+const CollectionPage = lazy(() => loadCollectionPage().then(m => ({ default: m.CollectionPage })));
+const AdminPage = lazy(() => loadAdminPage().then(m => ({ default: m.AdminPage })));
+
+const HolidaySnowfall = lazy(() =>
+  import('./components/holiday/HolidaySnowfall').then(m => ({ default: m.HolidaySnowfall }))
+);
+
+// Dynamic Firebase loader: visitors loading /catalog.json never download the Firestore SDK on initial page load.
+const loadFirebase = () => import('./lib/firebase');
+
+// Schedule non-urgent work when the browser is idle so it never stalls initial render.
+const scheduleIdle = (cb: () => void, timeout = 1500): (() => void) => {
+  if (typeof window === 'undefined') return () => {};
+  const win = window as Window & {
+    requestIdleCallback?: (fn: () => void, opts?: { timeout: number }) => number;
+    cancelIdleCallback?: (handle: number) => void;
+  };
+  if (typeof win.requestIdleCallback === 'function' && typeof win.cancelIdleCallback === 'function') {
+    const id = win.requestIdleCallback(cb, { timeout });
+    return () => {
+      win.cancelIdleCallback?.(id);
+    };
+  }
+  const id = window.setTimeout(cb, Math.min(timeout, 600));
+  return () => window.clearTimeout(id);
+};
+
+// Clean minimal skeleton shown briefly if a lazy route chunk is still downloading
+const RouteFallback: React.FC = () => (
+  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8 animate-pulse">
+    <div className="space-y-3 pb-6 border-b border-zinc-200">
+      <div className="h-3 w-28 rounded bg-zinc-200" />
+      <div className="h-9 w-64 max-w-full rounded-lg bg-zinc-200" />
+      <div className="h-4 w-96 max-w-full rounded bg-zinc-100" />
+    </div>
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      {[0, 1, 2, 3].map((idx) => (
+        <div key={idx} className="rounded-2xl bg-white border border-zinc-200 overflow-hidden">
+          <div className="aspect-[4/3] bg-zinc-100" />
+          <div className="p-4 space-y-3">
+            <div className="h-3 w-24 rounded bg-zinc-100" />
+            <div className="h-4 w-4/5 rounded bg-zinc-200" />
+            <div className="h-5 w-16 rounded bg-zinc-200" />
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+);
 
 // Set in browsers that have opened /admin: they read the live database instead of /catalog.json
 const LIVE_DATA_KEY = 'fut-live-data';
-import { endExpiredPromo, isBlackFridayActive, stripExpiredPromoText } from './lib/promo';
 
 // Built-in catalog with expired promo prices already restored to regular prices
 const DEFAULT_PRODUCTS: Product[] = INITIAL_PRODUCTS.map(p => endExpiredPromo(p));
-import { optimizeProductImages, FALLBACK_JERSEY_IMAGE, sanitizeImageUrl, isBrokenImageUrl, INLINE_SVG_JERSEY } from './lib/imageUtils';
 
 export default function App() {
   const [currentPath, setCurrentPath] = useState<string>(window.location.pathname + window.location.search);
   const [lang, setLang] = useState<'ka' | 'en'>('ka');
+  const [showSnowfall, setShowSnowfall] = useState(false);
   const migratedProductsRef = useRef<Set<string>>(new Set());
   const migratedBlogRef = useRef<boolean>(false);
 
@@ -87,11 +136,6 @@ export default function App() {
 
   const [products, setProducts] = useState<Product[]>(() => {
     try {
-      // Clear all legacy caches that might contain old stock photos, broken /uploads/ paths, or legacy Back to School data
-      ['fut_products_v1', 'fut_products_v2', 'fut_products_v3', 'fut_products_v4', 'fut_products_v5', 'fut_products_v6', 'fut_products_v7', 'fut_products_v8'].forEach(k => {
-        localStorage.removeItem(k);
-      });
-
       const stored = localStorage.getItem('fut_products_v9');
       if (stored) {
         const parsed = JSON.parse(stored);
@@ -102,19 +146,31 @@ export default function App() {
           }
         }
       }
-    } catch (e) {}
+    } catch {
+      // ignore storage errors
+    }
     return DEFAULT_PRODUCTS;
   });
 
   useEffect(() => {
-    try {
-      localStorage.setItem('fut_products_v9', JSON.stringify(products));
-    } catch (e) {}
+    return scheduleIdle(() => {
+      try {
+        ['fut_products_v1', 'fut_products_v2', 'fut_products_v3', 'fut_products_v4', 'fut_products_v5', 'fut_products_v6', 'fut_products_v7', 'fut_products_v8'].forEach(k => {
+          localStorage.removeItem(k);
+        });
+        const serialized = JSON.stringify(products);
+        // Avoid blocking localStorage with multi-MB inline base64 payloads (IndexedDB already caches them async)
+        if (serialized.length < 400_000) {
+          localStorage.setItem('fut_products_v9', serialized);
+        }
+      } catch {
+        // ignore quota errors
+      }
+    }, 1500);
   }, [products]);
 
   const [players, setPlayers] = useState<PlayerInfo[]>(() => {
     try {
-      ['fut_players_v1', 'fut_players_v2', 'fut_players_v3', 'fut_players_v4', 'fut_players_v5'].forEach(k => localStorage.removeItem(k));
       const stored = localStorage.getItem('fut_players_v6');
       if (stored) {
         const parsed = JSON.parse(stored);
@@ -122,19 +178,25 @@ export default function App() {
           return sanitizePlayers(parsed);
         }
       }
-    } catch (e) {}
+    } catch {
+      // ignore
+    }
     return sanitizePlayers(INITIAL_PLAYERS);
   });
 
   useEffect(() => {
-    try {
-      localStorage.setItem('fut_players_v6', JSON.stringify(players));
-    } catch (e) {}
+    return scheduleIdle(() => {
+      try {
+        ['fut_players_v1', 'fut_players_v2', 'fut_players_v3', 'fut_players_v4', 'fut_players_v5'].forEach(k => localStorage.removeItem(k));
+        localStorage.setItem('fut_players_v6', JSON.stringify(players));
+      } catch {
+        // ignore
+      }
+    }, 1800);
   }, [players]);
 
   const [teams, setTeams] = useState<TeamInfo[]>(() => {
     try {
-      ['fut_teams_v1', 'fut_teams_v2', 'fut_teams_v3', 'fut_teams_v4'].forEach(k => localStorage.removeItem(k));
       const stored = localStorage.getItem('fut_teams_v5');
       if (stored) {
         const parsed = JSON.parse(stored);
@@ -142,19 +204,25 @@ export default function App() {
           return sanitizeTeams(parsed);
         }
       }
-    } catch (e) {}
+    } catch {
+      // ignore
+    }
     return INITIAL_TEAMS;
   });
 
   useEffect(() => {
-    try {
-      localStorage.setItem('fut_teams_v5', JSON.stringify(teams));
-    } catch (e) {}
+    return scheduleIdle(() => {
+      try {
+        ['fut_teams_v1', 'fut_teams_v2', 'fut_teams_v3', 'fut_teams_v4'].forEach(k => localStorage.removeItem(k));
+        localStorage.setItem('fut_teams_v5', JSON.stringify(teams));
+      } catch {
+        // ignore
+      }
+    }, 2000);
   }, [teams]);
 
   const [blogPosts, setBlogPosts] = useState<BlogPost[]>(() => {
     try {
-      ['fut_blog_posts_v1', 'fut_blog_posts_v2', 'fut_blog_posts_v3', 'fut_blog_posts_v4', 'fut_blog_posts_v5'].forEach(k => localStorage.removeItem(k));
       const stored = localStorage.getItem('fut_blog_posts_v6');
       if (stored) {
         const parsed = JSON.parse(stored);
@@ -165,15 +233,44 @@ export default function App() {
           }
         }
       }
-    } catch (e) {}
+    } catch {
+      // ignore
+    }
     return INITIAL_BLOG_POSTS;
   });
 
   useEffect(() => {
-    try {
-      localStorage.setItem('fut_blog_posts_v6', JSON.stringify(blogPosts));
-    } catch (e) {}
+    return scheduleIdle(() => {
+      try {
+        ['fut_blog_posts_v1', 'fut_blog_posts_v2', 'fut_blog_posts_v3', 'fut_blog_posts_v4', 'fut_blog_posts_v5'].forEach(k => localStorage.removeItem(k));
+        localStorage.setItem('fut_blog_posts_v6', JSON.stringify(blogPosts));
+      } catch {
+        // ignore
+      }
+    }, 2200);
   }, [blogPosts]);
+
+  // Progressive background prefetch: after the initial page has rendered and the browser is idle,
+  // gently warm up the most visited secondary pages (Catalog & Product) and holiday snowfall without slowing first paint.
+  useEffect(() => {
+    const cancelSnow = scheduleIdle(() => {
+      if (HOLIDAY_THEME_ENABLED) setShowSnowfall(true);
+    }, 900);
+
+    const timer1 = window.setTimeout(() => {
+      loadShopPage().catch(() => {});
+    }, 1800);
+
+    const timer2 = window.setTimeout(() => {
+      loadProductPage().catch(() => {});
+    }, 3200);
+
+    return () => {
+      cancelSnow();
+      window.clearTimeout(timer1);
+      window.clearTimeout(timer2);
+    };
+  }, []);
 
   // Helper to merge incoming database products: authority is always Firestore/Cloud DB.
   // Deleted products in DB must NEVER be resurrected.
@@ -185,13 +282,11 @@ export default function App() {
     const initialMap = new Map<string, Product>();
     INITIAL_PRODUCTS.forEach(p => initialMap.set(p.id, p));
 
-    // Black Friday promotion (Nov 27-30, 2026): Everything priced at 49 GEL
     const isBlackFridayPromoActive = isBlackFridayActive();
 
     return incomingFromDb.map(p => {
       const initial = initialMap.get(p.id);
 
-      // Determine best front image: prefer valid base64 data URLs or clean images, avoid 404-prone /uploads/ paths and unsplash
       let bestFront = p.imageFront;
       if (isBrokenImageUrl(bestFront)) {
         bestFront = initial?.imageFront || FALLBACK_JERSEY_IMAGE;
@@ -268,13 +363,17 @@ export default function App() {
 
         if (syncToCloud && !migratedProductsRef.current.has(mergedProd.id)) {
           migratedProductsRef.current.add(mergedProd.id);
-          dbUpdateProduct(mergedProd.id, {
-            price: mergedProd.price,
-            originalPrice: mergedProd.originalPrice,
-            descriptionKa: mergedProd.descriptionKa,
-            descriptionEn: mergedProd.descriptionEn,
-            tags: mergedProd.tags
-          }).catch(() => {});
+          loadFirebase()
+            .then(({ dbUpdateProduct }) =>
+              dbUpdateProduct(mergedProd.id, {
+                price: mergedProd.price,
+                originalPrice: mergedProd.originalPrice,
+                descriptionKa: mergedProd.descriptionKa,
+                descriptionEn: mergedProd.descriptionEn,
+                tags: mergedProd.tags
+              })
+            )
+            .catch(() => {});
         }
       }
 
@@ -282,7 +381,6 @@ export default function App() {
         delete mergedProd.originalPrice;
       }
 
-      // After the promo ends, show regular prices even if the database still holds 49 GEL
       return endExpiredPromo(mergedProd);
     });
   };
@@ -290,12 +388,10 @@ export default function App() {
   const mergeBlogPosts = (incomingFromDb: BlogPost[], syncToCloud = false): BlogPost[] => {
     const map = new Map<string, BlogPost>();
 
-    // 1. Initial code posts (already excludes back-to-school-sale-2026 and includes black-friday-sale-2026)
     INITIAL_BLOG_POSTS.forEach(bp => map.set(bp.slug, bp));
 
     let hadLegacyBackToSchool = false;
 
-    // 2. Overlay Firestore (Cloud Database), excluding legacy Back to School post
     if (Array.isArray(incomingFromDb)) {
       incomingFromDb.forEach(bp => {
         if (bp.slug === 'back-to-school-sale-2026') {
@@ -319,11 +415,15 @@ export default function App() {
 
     if (syncToCloud && hadLegacyBackToSchool && !migratedBlogRef.current) {
       migratedBlogRef.current = true;
-      dbDeleteBlogPost('back-to-school-sale-2026').catch(() => {});
-      const bfPost = INITIAL_BLOG_POSTS.find(b => b.slug === 'black-friday-sale-2026');
-      if (bfPost) {
-        dbAddBlogPost(bfPost).catch(() => {});
-      }
+      loadFirebase()
+        .then(({ dbDeleteBlogPost, dbAddBlogPost }) => {
+          dbDeleteBlogPost('back-to-school-sale-2026').catch(() => {});
+          const bfPost = INITIAL_BLOG_POSTS.find(b => b.slug === 'black-friday-sale-2026');
+          if (bfPost) {
+            dbAddBlogPost(bfPost).catch(() => {});
+          }
+        })
+        .catch(() => {});
     }
 
     return Array.from(map.values());
@@ -331,7 +431,6 @@ export default function App() {
 
   // 1. Local IndexedDB cache for an instant first paint
   useEffect(() => {
-    // 1. Instant load from local IndexedDB cache (0ms perceived latency & saves Firestore quotas)
     getCachedData<Product[]>('products').then(cached => {
       if (Array.isArray(cached) && cached.length > 0) {
         const hasInvalid = cached.some((p: Product) => isBrokenImageUrl(p?.imageFront));
@@ -364,15 +463,11 @@ export default function App() {
         }
       }
     });
-
   }, []);
 
   // 2. Catalog data source.
-  // Visitors load /catalog.json: a copy of the database written at build time (scripts/prerender.ts).
-  // A visit then costs zero database reads. The free Firestore plan allows 50,000 reads a day,
-  // and live listeners read every document on every visit, so a few hundred visits used it up
-  // and jerseys added in the admin panel disappeared for everyone until the quota reset.
-  // The admin's browser (any browser that has opened /admin) keeps live database updates.
+  // Visitors load /catalog.json first (zero Firestore reads, zero Firebase SDK download).
+  // Only admin browsers or environments without /catalog.json dynamically import Firebase.
   const isAdminRoute = currentPath.startsWith('/admin');
   useEffect(() => {
     let cancelled = false;
@@ -404,13 +499,18 @@ export default function App() {
     };
 
     const subscribeLive = () => {
-      const unsubs = [
-        subscribeProducts(data => applyProducts(data, true)),
-        subscribePlayers(applyPlayers),
-        subscribeTeams(applyTeams),
-        subscribeBlogPosts(data => applyBlogPosts(data, true))
-      ];
-      unsubscribe = () => unsubs.forEach(u => u());
+      loadFirebase()
+        .then(({ subscribeProducts, subscribePlayers, subscribeTeams, subscribeBlogPosts }) => {
+          if (cancelled) return;
+          const unsubs = [
+            subscribeProducts(data => applyProducts(data, true)),
+            subscribePlayers(applyPlayers),
+            subscribeTeams(applyTeams),
+            subscribeBlogPosts(data => applyBlogPosts(data, true))
+          ];
+          unsubscribe = () => unsubs.forEach(u => u());
+        })
+        .catch(() => {});
     };
 
     let liveForThisBrowser = false;
@@ -437,7 +537,6 @@ export default function App() {
           applyBlogPosts(catalog.blogPosts || [], false);
         })
         .catch(() => {
-          // No build-time copy (local dev, or the build could not read the database): use the live database
           if (!cancelled) subscribeLive();
         });
     }
@@ -502,16 +601,12 @@ export default function App() {
         tags: newProdData.tags || ['WC26', 'Jersey']
       };
 
-      // Optimistically optimize any heavy images to WebP/URL to ensure tiny Firestore document size
       const optimizedProd = await optimizeProductImages(newProd);
-
-      // Optimistic state update
       setProducts(prev => [optimizedProd, ...prev]);
 
-      // Save to Firestore (Real-time Cloud Database)
+      const { dbAddProduct } = await loadFirebase();
       await dbAddProduct(optimizedProd);
 
-      // Also notify local Express server and persist images to server disk
       try {
         const apiRes = await fetch('/api/products', {
           method: 'POST',
@@ -525,7 +620,6 @@ export default function App() {
       } catch (e) {
         console.warn('Server sync error on add:', e);
       }
-
     } catch (e) {
       console.error('Failed to add product:', e);
     }
@@ -535,6 +629,7 @@ export default function App() {
   const handleDeleteProduct = async (productId: string) => {
     try {
       setProducts(prev => prev.filter(p => p.id !== productId));
+      const { dbDeleteProduct } = await loadFirebase();
       await dbDeleteProduct(productId);
       fetch(`/api/products/${productId}`, {
         method: 'DELETE',
@@ -550,6 +645,7 @@ export default function App() {
     try {
       const optimizedData = await optimizeProductImages(updatedData);
       setProducts(prev => prev.map(p => p.id === productId ? { ...p, ...optimizedData } as Product : p));
+      const { dbUpdateProduct } = await loadFirebase();
       await dbUpdateProduct(productId, optimizedData);
       try {
         const apiRes = await fetch(`/api/products/${productId}`, {
@@ -588,9 +684,9 @@ export default function App() {
         relatedPlayerSlugs: newPostData.relatedPlayerSlugs || []
       };
 
+      const { dbAddBlogPost } = await loadFirebase();
       await dbAddBlogPost(newPost);
 
-      // Optimistic update
       setBlogPosts(prev => [newPost, ...prev.filter(b => b.slug !== newPost.slug)]);
 
       fetch('/api/blog', {
@@ -607,6 +703,7 @@ export default function App() {
   const handleUpdateBlogPost = async (slug: string, updatedData: Partial<BlogPost>) => {
     try {
       setBlogPosts(prev => prev.map(b => b.slug === slug ? { ...b, ...updatedData } as BlogPost : b));
+      const { dbUpdateBlogPost } = await loadFirebase();
       await dbUpdateBlogPost(slug, updatedData);
     } catch (e) {
       console.error('Failed to update blog post:', e);
@@ -617,6 +714,7 @@ export default function App() {
   const handleDeleteBlogPost = async (slug: string) => {
     try {
       setBlogPosts(prev => prev.filter(b => b.slug !== slug));
+      const { dbDeleteBlogPost } = await loadFirebase();
       await dbDeleteBlogPost(slug);
     } catch (e) {
       console.error('Failed to delete blog post:', e);
@@ -627,7 +725,7 @@ export default function App() {
   const pathWithoutQuery = currentPath.split('?')[0];
   const urlParams = new URLSearchParams(currentPath.split('?')[1] || '');
 
-  let pageContent = null;
+  let pageContent: React.ReactNode = null;
 
   if (pathWithoutQuery === '/' || pathWithoutQuery === '') {
     pageContent = (
@@ -822,7 +920,6 @@ export default function App() {
       </div>
     );
   } else {
-    // Fallback to Shop
     pageContent = (
       <ShopPage
         products={products}
@@ -842,7 +939,11 @@ export default function App() {
         isHolidayActive ? 'holiday-theme' : 'bg-[#fcfcfd]'
       } min-h-screen text-zinc-900 flex flex-col justify-between font-sans selection:bg-[#00e5ff] selection:text-black`}
     >
-      {isHolidayActive && <HolidaySnowfall />}
+      {isHolidayActive && showSnowfall && (
+        <Suspense fallback={null}>
+          <HolidaySnowfall />
+        </Suspense>
+      )}
       <SEOHead
         currentPath={currentPath}
         lang={lang}
@@ -862,7 +963,9 @@ export default function App() {
       />
 
       <main className="flex-1">
-        {pageContent}
+        <Suspense fallback={<RouteFallback />}>
+          {pageContent}
+        </Suspense>
       </main>
 
       <Footer

@@ -52,6 +52,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect, lan
         <img
           src={sanitizeImageUrl(currentImg)}
           alt={lang === 'ka' ? product.titleKa : product.titleEn}
+          loading="lazy"
+          decoding="async"
           referrerPolicy="no-referrer"
           onError={handleImageError}
           className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-500"

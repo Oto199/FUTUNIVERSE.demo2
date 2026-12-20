@@ -261,10 +261,17 @@ export default function DriftWall({
     [tileWidth, tileHeight, gap, radius, perspective, lift, dim, grayscale, overlayColor, fade, style]
   );
 
-  const renderTile = (item: DriftWallItem, id: string, colIndex: number) => {
+  const renderTile = (item: DriftWallItem, id: string, colIndex: number, isPriority: boolean) => {
     const inner = (
       <span className="drift-wall__inner">
-        <img src={sanitizeImageUrl(item.image)} alt={item.title ?? ''} loading="lazy" decoding="async" draggable={false} onError={handleImageError} />
+        <img
+          src={sanitizeImageUrl(item.image)}
+          alt={item.title ?? ''}
+          loading={isPriority ? 'eager' : 'lazy'}
+          decoding="async"
+          draggable={false}
+          onError={handleImageError}
+        />
         <span className="drift-wall__overlay" aria-hidden="true" />
       </span>
     );
@@ -319,7 +326,9 @@ export default function DriftWall({
                 }}
               >
                 {copies.map((_, copyIndex) =>
-                  col.map((item, itemIndex) => renderTile(item, `${c}-${copyIndex}-${itemIndex}`, c))
+                  col.map((item, itemIndex) =>
+                    renderTile(item, `${c}-${copyIndex}-${itemIndex}`, c, copyIndex === 0 && itemIndex === 0)
+                  )
                 )}
               </div>
             </div>

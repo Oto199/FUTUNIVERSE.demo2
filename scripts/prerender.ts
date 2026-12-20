@@ -111,8 +111,8 @@ const productList = (items: Product[]) =>
         )
         .join('')}</ul>`;
 
-const NAV = `<nav><a href="/">მთავარი</a> · <a href="/shop">მაისურები</a> · <a href="/journal">ჟურნალი</a> · <a href="/about">ჩვენ შესახებ</a> · <a href="/contact">კონტაქტი</a></nav>`;
-const ORDER = `<p>შესაკვეთად მოგვწერეთ: <a href="${INSTAGRAM_URL}" rel="noopener">Instagram @futt_universe</a> · <a href="${FACEBOOK_URL}" rel="noopener">Facebook</a>. მიწოდება თბილისში იმავე დღეს, რეგიონებში 1–2 სამუშაო დღეში.</p>`;
+const NAV = `<header style="height:64px;background:rgba(255,255,255,.94);border-bottom:1px solid #e4e4e7;display:flex;align-items:center;justify-content:space-between;padding:0 24px"><a href="/" style="font-weight:800;font-size:15px;letter-spacing:.04em;color:#09090b;text-decoration:none">FUT UNIVERSE</a><nav style="display:flex;gap:18px;font-size:13px;font-weight:600"><a href="/" style="color:#18181b;text-decoration:none">მთავარი</a><a href="/shop" style="color:#52525b;text-decoration:none">კატალოგი</a><a href="/journal" style="color:#52525b;text-decoration:none">ჟურნალი</a><a href="/about" style="color:#52525b;text-decoration:none">შესახებ</a><a href="/contact" style="color:#52525b;text-decoration:none">კონტაქტი</a></nav></header>`;
+const ORDER = `<p style="margin-top:24px;color:#52525b;font-size:13px">შესაკვეთად მოგვწერეთ: <a href="${INSTAGRAM_URL}" rel="noopener" style="color:#007a91;font-weight:600">Instagram @futt_universe</a> · <a href="${FACEBOOK_URL}" rel="noopener" style="color:#007a91;font-weight:600">Facebook</a>. მიწოდება თბილისში იმავე დღეს, რეგიონებში 1–2 სამუშაო დღეში.</p>`;
 
 function pageBody(route: string, h1: string, description: string): string {
   const { products, players, teams, blogPosts } = data;
@@ -120,14 +120,14 @@ function pageBody(route: string, h1: string, description: string): string {
 
   if (route.startsWith('/product/')) {
     const p = products.find(x => `/product/${x.id}` === route)!;
-    main = `<img src="${esc(imgPath(p))}" alt="${esc(p.titleKa)}" width="560" height="560" style="max-width:100%;height:auto">
-<p><strong>ფასი: ${esc(p.price)}₾</strong> · ზომა: ${esc((p.sizes || []).join(', '))} · ${esc(p.kitType)} · ${p.inStock ? 'მარაგშია' : 'მარაგში არ არის'}</p>
-<p>${esc(p.descriptionKa)}</p>
-<p lang="en">${esc(p.descriptionEn)}</p>`;
+    main = `<img src="${esc(imgPath(p))}" alt="${esc(p.titleKa)}" width="560" height="420" style="max-width:100%;height:auto;border-radius:16px;border:1px solid #e4e4e7;background:#f4f4f5">
+<p style="margin-top:16px;font-size:15px"><strong>ფასი: ${esc(p.price)}₾</strong> · ზომა: ${esc((p.sizes || []).join(', '))} · ${esc(p.kitType)} · ${p.inStock ? 'მარაგშია' : 'მარაგში არ არის'}</p>
+<p style="color:#52525b;font-size:14px">${esc(p.descriptionKa)}</p>
+<p lang="en" style="color:#71717a;font-size:13px">${esc(p.descriptionEn)}</p>`;
   } else if (route.startsWith('/player/')) {
     const slug = route.slice('/player/'.length);
     const pl = players.find(x => x.slug === slug);
-    main = `<p>${esc(pl?.bioKa)}</p>${productList(products.filter(p => p.playerSlug === slug))}`;
+    main = `<p style="color:#52525b">${esc(pl?.bioKa)}</p>${productList(products.filter(p => p.playerSlug === slug))}`;
   } else if (route.startsWith('/collection/')) {
     const c = findCollection(route.slice('/collection/'.length))!;
     main = `${productList(collectionProducts(c, products, teams))}
@@ -137,9 +137,9 @@ function pageBody(route: string, h1: string, description: string): string {
     main = productList(products.filter(p => p.teamSlug === slug));
   } else if (route.startsWith('/journal/')) {
     const post = blogPosts.find(b => `/journal/${b.slug}` === route)!;
-    main = `<p><time datetime="${esc(post.publishDate)}">${esc(post.publishDate)}</time></p>${String(post.contentKa || '')
+    main = `<p style="color:#71717a;font-size:13px"><time datetime="${esc(post.publishDate)}">${esc(post.publishDate)}</time></p>${String(post.contentKa || '')
       .split(/\n{2,}/)
-      .map(par => `<p>${esc(par.trim())}</p>`)
+      .map(par => `<p style="color:#3f3f46;font-size:15px">${esc(par.trim())}</p>`)
       .join('')}`;
   } else if (route === '/journal') {
     main = `<ul>${blogPosts.map(b => `<li><a href="/journal/${esc(b.slug)}">${esc(b.titleKa)}</a></li>`).join('')}</ul>`;
@@ -150,12 +150,33 @@ function pageBody(route: string, h1: string, description: string): string {
 <h2>ნაკრებები და კლუბები</h2><ul>${teamRoutes().map(slug => `<li><a href="/team/${esc(slug)}">${esc(buildSeo(`/team/${slug}`, 'ka', data, ORIGIN).title.split(' | ')[0])}</a></li>`).join('')}</ul>`;
   }
 
-  return `<div style="max-width:760px;margin:0 auto;padding:32px 16px;font-family:'Noto Sans Georgian',system-ui,sans-serif;line-height:1.55">
+  // On the homepage, lead with the exact matching dark hero above the fold so human visitors never see raw text before hydration,
+  // while keeping semantic SEO content cleanly placed below the fold.
+  if (route === '/') {
+    return `<div class="fut-shell">
 ${NAV}
-<h1>${esc(h1)}</h1>
-<p>${esc(description)}</p>
-${main}
-${ORDER}
+<section class="fut-shell-hero">
+  <h1>FUT UNIVERSE</h1>
+  <p class="fut-shell-sub">საფეხბურთო მაისურები · თბილისი</p>
+  <a href="/shop" class="fut-shell-btn">კატალოგი</a>
+  <div class="fut-shell-bar" aria-hidden="true"><span></span></div>
+</section>
+<main style="max-width:1040px;margin:48px auto;padding:0 24px 64px;font-size:14px;line-height:1.65;color:#3f3f46">
+  <p>${esc(description)}</p>
+  ${main}
+  ${ORDER}
+</main>
+</div>`;
+  }
+
+  return `<div class="fut-shell">
+${NAV}
+<main style="max-width:960px;margin:0 auto;padding:36px 24px 64px;line-height:1.6;color:#18181b">
+  <h1 style="font-size:clamp(1.6rem,3.5vw,2.4rem);font-weight:800;margin:0 0 12px;color:#09090b">${esc(h1)}</h1>
+  <p style="color:#52525b;margin:0 0 24px">${esc(description)}</p>
+  ${main}
+  ${ORDER}
+</main>
 </div>`;
 }
 
@@ -195,7 +216,7 @@ function renderRoute(shell: string, route: string): string {
     .replace(/\s*<link\s+rel="canonical"[^>]*>/gi, '')
     .replace(/\s*<script type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>/gi, '')
     .replace('</head>', `    ${html}\n  </head>`)
-    .replace('<div id="root"></div>', `<div id="root">${pageBody(route, h1, seo.description)}</div>`);
+    .replace(/<!--APP_SHELL_START-->[\s\S]*?<!--APP_SHELL_END-->/, pageBody(route, h1, seo.description));
   if (!out.includes(`<link rel="canonical" href="${esc(seo.canonicalUrl)}"`)) throw new Error(`head not written for ${route}`);
   return out;
 }

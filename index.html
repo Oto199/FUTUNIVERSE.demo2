@@ -6,7 +6,7 @@
     <meta name="google-site-verification" content="google23a9e58fd20c9b6a" />
     <title>FUT Universe | საფეხბურთო მაისურები თბილისში — რეტრო და 2026 მსოფლიო ჩემპიონატი</title>
     <meta name="description" content="საფეხბურთო მაისურები თბილისში: 2026 მსოფლიო ჩემპიონატის, საკლუბო და რეტრო ლეგენდების მაისურები 55₾-დან. მიწოდება თბილისში იმავე დღეს, შეკვეთა Instagram-ით." />
-    <meta name="theme-color" content="#050507" />
+    <meta name="theme-color" content="#06070a" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="FUT Universe" />
     <meta property="og:locale" content="ka_GE" />
@@ -19,15 +19,49 @@
     <meta name="twitter:image" content="https://futuniverse.netlify.app/logo.png" />
     <link rel="icon" type="image/png" href="/logo.png" />
     <link rel="apple-touch-icon" href="/logo.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&family=Noto+Sans+Georgian:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="preload"
+      as="style"
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=IBM+Plex+Mono:wght@500;700&family=Noto+Sans+Georgian:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap"
+      onload="this.onload=null;this.rel='stylesheet'"
+    />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=IBM+Plex+Mono:wght@500;700&family=Noto+Sans+Georgian:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
     <!-- Umami analytics. data-domains: count only the live site, not previews or local dev -->
     <script defer src="https://cloud.umami.is/script.js" data-website-id="43149268-29f0-4360-bbb1-3a372a5feb22" data-domains="futuniverse.netlify.app"></script>
+    <style>
+      .fut-shell{min-height:100vh;background:#f4f8fb;color:#18181b;font-family:-apple-system,BlinkMacSystemFont,'Noto Sans Georgian',sans-serif}
+      .fut-shell-nav{height:64px;background:rgba(255,255,255,.94);border-bottom:1px solid #e4e4e7;display:flex;align-items:center;justify-content:space-between;padding:0 24px}
+      .fut-shell-brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:15px;letter-spacing:.04em;color:#09090b;text-decoration:none}
+      .fut-shell-hero{min-height:540px;background:radial-gradient(ellipse at 50% 45%,#131824 0%,#06070a 72%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 24px;text-align:center;color:#fff}
+      .fut-shell-hero h1{margin:0;font-size:clamp(2.4rem,6vw,3.75rem);font-weight:800;letter-spacing:-.02em;line-height:1;text-transform:uppercase}
+      .fut-shell-sub{margin:12px 0 24px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#d4d4d8;font-weight:600}
+      .fut-shell-btn{display:inline-flex;align-items:center;gap:8px;padding:13px 28px;border-radius:12px;background:#fff;color:#09090b;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;text-decoration:none}
+      .fut-shell-bar{width:140px;height:2px;margin-top:28px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden}
+      .fut-shell-bar span{display:block;width:45%;height:100%;background:#fff;border-radius:999px;animation:futSlide 1.1s ease-in-out infinite}
+      @keyframes futSlide{0%{transform:translateX(-110%)}100%{transform:translateX(240%)}}
+    </style>
   </head>
   <body class="bg-[#fcfcfd] text-zinc-900 antialiased selection:bg-[#00e5ff] selection:text-black">
-    <div id="root"></div>
+    <div id="root"><!--APP_SHELL_START-->
+      <div class="fut-shell">
+        <header class="fut-shell-nav">
+          <a href="/" class="fut-shell-brand">FUT UNIVERSE</a>
+        </header>
+        <section class="fut-shell-hero">
+          <h1>FUT UNIVERSE</h1>
+          <p class="fut-shell-sub">საფეხბურთო მაისურები · თბილისი</p>
+          <a href="/shop" class="fut-shell-btn">კატალოგი</a>
+          <div class="fut-shell-bar" aria-hidden="true"><span></span></div>
+        </section>
+      </div>
+    <!--APP_SHELL_END--></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-

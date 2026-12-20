@@ -1,17 +1,21 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import { ArrowRight, BookOpen, MessageCircle, Instagram, Layers, MapPin, Zap } from 'lucide-react';
 import { Product, PlayerInfo, TeamInfo, BlogPost } from '../types';
 import { ProductCard } from '../components/ProductCard';
-import Stack from '../components/Stack';
-import { MobileSaleShowcase } from '../components/MobileSaleShowcase';
 import DriftWall, { DriftWallItem } from '../components/reactbits/DriftWall';
-import FluxLines from '../components/reactbits/FluxLines';
 import { handleImageError, sanitizeImageUrl } from '../lib/imageUtils';
 import { formatDaysAgo } from '../lib/dateUtils';
 import { INITIAL_PRODUCTS } from '../data/initialData';
 import { isBlackFridayActive } from '../lib/promo';
 import { HOLIDAY_THEME_ENABLED } from '../lib/holidayTheme';
 import { HolidayGiftBox } from '../components/holiday/HolidayGiftBox';
+
+// Lazy-load heavy Black Friday showcase modules (including `motion` & canvas FluxLines) only when Black Friday is active
+const Stack = lazy(() => import('../components/Stack'));
+const MobileSaleShowcase = lazy(() =>
+  import('../components/MobileSaleShowcase').then((m) => ({ default: m.MobileSaleShowcase }))
+);
+const FluxLines = lazy(() => import('../components/reactbits/FluxLines'));
 
 interface HomePageProps {
   products: Product[];
@@ -31,14 +35,18 @@ export const HomePage: React.FC<HomePageProps> = ({
   const validProducts = Array.isArray(products) && products.length > 0 ? products : INITIAL_PRODUCTS;
   const showBlackFriday = isBlackFridayActive();
 
-  const blackFridayProducts = validProducts.filter(
-    (p) =>
-      p.tags?.some((t) => t.toLowerCase().includes('black friday') || t.toLowerCase().includes('sale')) ||
-      (p.originalPrice && p.originalPrice > p.price) ||
-      p.price === 49
-  );
+  const blackFridayProducts = showBlackFriday
+    ? validProducts.filter(
+        (p) =>
+          p.tags?.some((t) => t.toLowerCase().includes('black friday') || t.toLowerCase().includes('sale')) ||
+          (p.originalPrice && p.originalPrice > p.price) ||
+          p.price === 49
+      )
+    : [];
   const featuredNicheProducts = validProducts.filter((p) => p.isNiche || p.isFeatured).slice(0, 8);
-  const saleStackItems = (blackFridayProducts.length > 0 ? blackFridayProducts : validProducts).slice(0, 12);
+  const saleStackItems = showBlackFriday
+    ? (blackFridayProducts.length > 0 ? blackFridayProducts : validProducts).slice(0, 12)
+    : [];
 
   const saleStackCards = saleStackItems.map((prod) => (
     <div
@@ -48,6 +56,8 @@ export const HomePage: React.FC<HomePageProps> = ({
       <img
         src={sanitizeImageUrl(prod.imageFront)}
         alt={lang === 'ka' ? prod.titleKa : prod.titleEn}
+        loading="lazy"
+        decoding="async"
         referrerPolicy="no-referrer"
         onError={handleImageError}
         className="w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-500 pointer-events-none"
@@ -96,7 +106,8 @@ export const HomePage: React.FC<HomePageProps> = ({
     </div>
   ));
 
-  const driftWallItems: DriftWallItem[] = validProducts.map((prod) => ({
+  // Cap hero DriftWall to 15 unique jerseys (3 per column x 5 columns) so the hero stays visually rich without downloading dozens of redundant photos.
+  const driftWallItems: DriftWallItem[] = validProducts.slice(0, 15).map((prod) => ({
     id: prod.id,
     image: sanitizeImageUrl(prod.imageFront),
     title: lang === 'ka' ? prod.titleKa : prod.titleEn
@@ -199,17 +210,19 @@ export const HomePage: React.FC<HomePageProps> = ({
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="relative overflow-hidden rounded-3xl bg-[#050507] border border-white/15 p-6 sm:p-10 shadow-2xl">
             <div className="absolute inset-0 pointer-events-none">
-              <FluxLines
-                colors={['#ffffff', '#e4e4e7', '#00e5ff']}
-                glow={2}
-                rimWidth={0.2}
-                lineWidth={1}
-                flowDirection="down"
-                mouseInteraction
-                clickSwirl
-                transparent
-                opacity={0.65}
-              />
+              <Suspense fallback={null}>
+                <FluxLines
+                  colors={['#ffffff', '#e4e4e7', '#00e5ff']}
+                  glow={2}
+                  rimWidth={0.2}
+                  lineWidth={1}
+                  flowDirection="down"
+                  mouseInteraction
+                  clickSwirl
+                  transparent
+                  opacity={0.65}
+                />
+              </Suspense>
               <div className="absolute inset-0 bg-gradient-to-r from-[#050507]/85 via-[#050507]/55 to-[#050507]/30" />
             </div>
 
@@ -252,34 +265,36 @@ export const HomePage: React.FC<HomePageProps> = ({
               </div>
 
               <div className="lg:col-span-5 relative flex flex-col items-center w-full">
-                <div className="w-full block lg:hidden">
-                  <MobileSaleShowcase
-                    products={saleStackItems}
-                    lang={lang}
-                    onSelectProduct={(id) => navigate(`/product/${id}`)}
-                  />
-                </div>
-                <div className="hidden lg:flex flex-col items-center w-full">
-                  <div className="w-full max-w-[340px] aspect-[4/5] relative">
-                    <Stack
-                      randomRotation={true}
-                      sensitivity={160}
-                      sendToBackOnClick={true}
-                      autoplay={true}
-                      autoplayDelay={3500}
-                      pauseOnHover={true}
-                      cards={saleStackCards}
+                <Suspense fallback={null}>
+                  <div className="w-full block lg:hidden">
+                    <MobileSaleShowcase
+                      products={saleStackItems}
+                      lang={lang}
+                      onSelectProduct={(id) => navigate(`/product/${id}`)}
                     />
                   </div>
-                  <p className="text-xs text-zinc-400 mt-3 flex items-center gap-1.5">
-                    <Layers className="w-3.5 h-3.5" />
-                    <span>
-                      {lang === 'ka'
-                        ? 'დააჭირეთ ან გადაფურცლეთ მაისურების სანახავად'
-                        : 'Click or swipe to browse sale kits'}
-                    </span>
-                  </p>
-                </div>
+                  <div className="hidden lg:flex flex-col items-center w-full">
+                    <div className="w-full max-w-[340px] aspect-[4/5] relative">
+                      <Stack
+                        randomRotation={true}
+                        sensitivity={160}
+                        sendToBackOnClick={true}
+                        autoplay={true}
+                        autoplayDelay={3500}
+                        pauseOnHover={true}
+                        cards={saleStackCards}
+                      />
+                    </div>
+                    <p className="text-xs text-zinc-400 mt-3 flex items-center gap-1.5">
+                      <Layers className="w-3.5 h-3.5" />
+                      <span>
+                        {lang === 'ka'
+                          ? 'დააჭირეთ ან გადაფურცლეთ მაისურების სანახავად'
+                          : 'Click or swipe to browse sale kits'}
+                      </span>
+                    </p>
+                  </div>
+                </Suspense>
               </div>
             </div>
           </div>
@@ -399,7 +414,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       </section>
 
       {/* INSTAGRAM FEED STRIP — Fixed crisp dark ink */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5 [content-visibility:auto] [contain-intrinsic-size:1px_360px]">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
             <Instagram className="w-5 h-5 text-[#007a91] shrink-0" />
@@ -437,6 +452,8 @@ export const HomePage: React.FC<HomePageProps> = ({
               <img
                 src={sanitizeImageUrl(item.imageFront)}
                 alt={lang === 'ka' ? item.titleKa : item.titleEn}
+                loading="lazy"
+                decoding="async"
                 onError={handleImageError}
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 referrerPolicy="no-referrer"
@@ -452,7 +469,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       </section>
 
       {/* FOOTBALL JOURNAL PREVIEWS — Clean light editorial cards */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 [content-visibility:auto] [contain-intrinsic-size:1px_440px]">
         <div className="flex items-end justify-between gap-4 border-b border-zinc-200 pb-4">
           <div className="space-y-1">
             <p className="text-xs font-semibold text-[#007a91]">
@@ -484,6 +501,8 @@ export const HomePage: React.FC<HomePageProps> = ({
                   <img
                     src={sanitizeImageUrl(post.coverImage)}
                     alt={lang === 'ka' ? post.titleKa : post.titleEn}
+                    loading="lazy"
+                    decoding="async"
                     onError={handleImageError}
                     className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
                     referrerPolicy="no-referrer"
