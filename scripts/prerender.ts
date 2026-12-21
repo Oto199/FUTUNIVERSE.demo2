@@ -245,7 +245,9 @@ const buildRoutes = (): { path: string; priority: string; changefreq: string; im
   { path: '/journal', priority: '0.6', changefreq: 'weekly' },
   ...data.blogPosts.map(b => ({ path: `/journal/${b.slug}`, priority: '0.5', changefreq: 'monthly' })),
   { path: '/about', priority: '0.4', changefreq: 'monthly' },
-  { path: '/contact', priority: '0.4', changefreq: 'monthly' }
+  { path: '/contact', priority: '0.4', changefreq: 'monthly' },
+  { path: '/privacy', priority: '0.3', changefreq: 'yearly' },
+  { path: '/terms', priority: '0.3', changefreq: 'yearly' }
 ];
 
 /**

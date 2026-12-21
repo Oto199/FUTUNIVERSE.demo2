@@ -14,6 +14,8 @@ import { optimizeProductImages, FALLBACK_JERSEY_IMAGE, sanitizeImageUrl, isBroke
 
 // Route-level code splitting: only the HomePage loads initially.
 // Secondary pages (including the 134KB AdminPage) are loaded on demand or prefetched gently during browser idle time.
+import { CookieBanner } from './components/CookieBanner';
+
 const loadShopPage = () => import('./pages/ShopPage');
 const loadProductPage = () => import('./pages/ProductPage');
 const loadPlayerLandingPage = () => import('./pages/PlayerLandingPage');
@@ -23,6 +25,10 @@ const loadBlogPostPage = () => import('./pages/BlogPostPage');
 const loadAboutPage = () => import('./pages/AboutPage');
 const loadContactPage = () => import('./pages/ContactPage');
 const loadCollectionPage = () => import('./pages/CollectionPage');
+const loadPrivacyPage = () => import('./pages/PrivacyPage');
+const loadTermsPage = () => import('./pages/TermsPage');
+const loadThankYouPage = () => import('./pages/ThankYouPage');
+const loadNotFoundPage = () => import('./pages/NotFoundPage');
 const loadAdminPage = () => import('./pages/AdminPage');
 
 const ShopPage = lazy(() => loadShopPage().then(m => ({ default: m.ShopPage })));
@@ -34,6 +40,10 @@ const BlogPostPage = lazy(() => loadBlogPostPage().then(m => ({ default: m.BlogP
 const AboutPage = lazy(() => loadAboutPage().then(m => ({ default: m.AboutPage })));
 const ContactPage = lazy(() => loadContactPage().then(m => ({ default: m.ContactPage })));
 const CollectionPage = lazy(() => loadCollectionPage().then(m => ({ default: m.CollectionPage })));
+const PrivacyPage = lazy(() => loadPrivacyPage().then(m => ({ default: m.PrivacyPage })));
+const TermsPage = lazy(() => loadTermsPage().then(m => ({ default: m.TermsPage })));
+const ThankYouPage = lazy(() => loadThankYouPage().then(m => ({ default: m.ThankYouPage })));
+const NotFoundPage = lazy(() => loadNotFoundPage().then(m => ({ default: m.NotFoundPage })));
 const AdminPage = lazy(() => loadAdminPage().then(m => ({ default: m.AdminPage })));
 
 const HolidaySnowfall = lazy(() =>
@@ -829,6 +839,28 @@ export default function App() {
     pageContent = (
       <ContactPage
         lang={lang}
+        navigate={navigate}
+      />
+    );
+  } else if (pathWithoutQuery === '/privacy') {
+    pageContent = (
+      <PrivacyPage
+        navigate={navigate}
+        lang={lang}
+      />
+    );
+  } else if (pathWithoutQuery === '/terms') {
+    pageContent = (
+      <TermsPage
+        navigate={navigate}
+        lang={lang}
+      />
+    );
+  } else if (pathWithoutQuery === '/thank-you') {
+    pageContent = (
+      <ThankYouPage
+        navigate={navigate}
+        lang={lang}
       />
     );
   } else if (pathWithoutQuery === '/admin') {
@@ -847,7 +879,7 @@ export default function App() {
     );
   } else if (pathWithoutQuery === '/sitemap.xml') {
     const baseUrl = 'https://futuniverse.netlify.app';
-    const staticPages = ['/', '/shop', '/about', '/contact', '/journal'];
+    const staticPages = ['/', '/shop', '/about', '/contact', '/journal', '/privacy', '/terms'];
     let xml = `<?xml version="1.0" encoding="UTF-8"?>\n`;
     xml += `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n`;
     staticPages.forEach(p => {
@@ -921,10 +953,7 @@ export default function App() {
     );
   } else {
     pageContent = (
-      <ShopPage
-        products={products}
-        players={players}
-        teams={teams}
+      <NotFoundPage
         navigate={navigate}
         lang={lang}
       />
@@ -974,6 +1003,14 @@ export default function App() {
         players={players}
         teams={teams}
       />
+
+      {pathWithoutQuery !== '/admin' && (
+        <CookieBanner
+          lang={lang}
+          navigate={navigate}
+          elevatedOnMobile={pathWithoutQuery.startsWith('/product/')}
+        />
+      )}
     </div>
   );
 }

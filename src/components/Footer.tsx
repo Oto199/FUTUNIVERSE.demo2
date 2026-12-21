@@ -194,7 +194,29 @@ export const Footer: React.FC<FooterProps> = ({ navigate, lang }) => {
       <div className="border-t border-zinc-200 bg-zinc-50 py-4 px-4 text-xs text-zinc-500">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
           <p>© 2027 FUT Universe Tbilisi. {lang === 'ka' ? 'ყველა უფლება დაცულია.' : 'All rights reserved.'}</p>
-          <div className="flex items-center gap-3 text-[11px]">
+          <div className="flex flex-wrap items-center justify-center gap-3 text-[11px]">
+            <a
+              href="/privacy"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/privacy');
+              }}
+              className="hover:text-zinc-900 transition"
+            >
+              {lang === 'ka' ? 'კონფიდენციალურობა' : 'Privacy Policy'}
+            </a>
+            <span aria-hidden="true" className="text-zinc-300">·</span>
+            <a
+              href="/terms"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/terms');
+              }}
+              className="hover:text-zinc-900 transition"
+            >
+              {lang === 'ka' ? 'წესები და პირობები' : 'Terms'}
+            </a>
+            <span aria-hidden="true" className="text-zinc-300">·</span>
             <a
               href="https://www.instagram.com/futt_universe/"
               target="_blank"

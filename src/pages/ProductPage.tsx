@@ -145,7 +145,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
     : (product.descriptionEn || product.descriptionKa);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 lg:pb-12 space-y-12">
       {/* Back Link */}
       <div>
         <button
@@ -194,7 +194,9 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                 >
                   <img
                     src={sanitizeImageUrl(img)}
-                    alt=""
+                    alt={`${displayTitle} — ${idx + 1}`}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover"
                     referrerPolicy="no-referrer"
                     onError={handleImageError}
@@ -505,6 +507,37 @@ export const ProductPage: React.FC<ProductPageProps> = ({
           </div>
         </section>
       )}
+      {/* Sticky Mobile Order Bar */}
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-zinc-200 px-4 py-3 shadow-[0_-6px_24px_rgba(0,0,0,0.08)]">
+        <div className="flex items-center justify-between gap-3 max-w-lg mx-auto">
+          <div className="min-w-0">
+            <p className="text-[11px] text-zinc-500 font-medium truncate">
+              {lang === 'ka' ? `ზომა: ${selectedSize}` : `Size: ${selectedSize}`}
+              {activeGift ? ' · -30%' : ''}
+            </p>
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-lg font-extrabold text-zinc-950 tabular-nums leading-tight">
+                {activeGift ? activeGift.salePrice : product.price} ₾
+              </span>
+              {(activeGift ? activeGift.regularPrice : product.originalPrice) && (
+                <span className="text-xs text-zinc-400 line-through tabular-nums">
+                  {activeGift ? activeGift.regularPrice : product.originalPrice} ₾
+                </span>
+              )}
+            </div>
+          </div>
+
+          <a
+            href="https://www.instagram.com/futt_universe/"
+            target="_blank"
+            rel="noreferrer"
+            className="px-5 py-2.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 text-white font-semibold text-xs inline-flex items-center gap-2 shrink-0 transition"
+          >
+            <Instagram className="w-4 h-4" />
+            <span>{lang === 'ka' ? `შეკვეთა (${selectedSize})` : `Order (${selectedSize})`}</span>
+          </a>
+        </div>
+      </div>
     </div>
   );
 };

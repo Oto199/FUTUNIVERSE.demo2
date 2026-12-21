@@ -1,47 +1,117 @@
 import React, { useState } from 'react';
-import { MessageCircle, Instagram, Facebook, Truck, Send, Check, Clock, ArrowUpRight } from 'lucide-react';
+import { MessageCircle, Instagram, Facebook, Truck, Send, Check, Clock, ArrowUpRight, AlertCircle } from 'lucide-react';
 import { TikTokIcon } from '../components/TikTokIcon';
-import { dbAddContactMessage } from '../lib/firebase';
 
 interface ContactPageProps {
   lang: 'ka' | 'en';
+  navigate?: (path: string) => void;
 }
 
-export const ContactPage: React.FC<ContactPageProps> = ({ lang }) => {
+interface FormErrors {
+  name?: string;
+  phone?: string;
+  message?: string;
+  submit?: string;
+}
+
+export const ContactPage: React.FC<ContactPageProps> = ({ lang, navigate }) => {
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({ name: '', phone: '', message: '' });
+  const [errors, setErrors] = useState<FormErrors>({});
+
+  const validate = (): FormErrors => {
+    const next: FormErrors = {};
+    const trimmedName = formData.name.trim();
+    const trimmedPhone = formData.phone.trim();
+    const trimmedMessage = formData.message.trim();
+
+    if (trimmedName.length < 2) {
+      next.name = lang === 'ka'
+        ? 'გთხოვთ მიუთითოთ თქვენი სახელი (მინ. 2 სიმბოლო).'
+        : 'Please enter your name (at least 2 characters).';
+    }
+    if (trimmedPhone.length < 3) {
+      next.phone = lang === 'ka'
+        ? 'გთხოვთ მიუთითოთ Instagram/Facebook პროფილი ან ტელეფონის ნომერი.'
+        : 'Please enter a valid social handle, email, or phone number.';
+    }
+    if (trimmedMessage.length < 6) {
+      next.message = lang === 'ka'
+        ? 'გთხოვთ დაწეროთ რომელი მაისური ან ზომა გაინტერესებთ.'
+        : 'Please describe which jersey, size, or question you have.';
+    }
+    return next;
+  };
+
+  const handleFieldChange = (field: 'name' | 'phone' | 'message', value: string) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
+    if (errors[field] || errors.submit) {
+      setErrors((prev) => ({ ...prev, [field]: undefined, submit: undefined }));
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const validationErrors = validate();
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors);
+      return;
+    }
+
     setIsSubmitting(true);
+    setErrors({});
+
+    const msgObj = {
+      id: `msg-${Date.now()}`,
+      name: formData.name.trim(),
+      contact: formData.phone.trim(),
+      message: formData.message.trim(),
+      date: new Date().toLocaleString('ka-GE')
+    };
+
+    let delivered = false;
+
     try {
-      const msgObj = {
-        id: `msg-${Date.now()}`,
-        name: formData.name,
-        contact: formData.phone || 'არ არის მითითებული',
-        message: formData.message,
-        date: new Date().toLocaleString('ka-GE')
-      };
-
+      const { dbAddContactMessage } = await import('../lib/firebase');
       await dbAddContactMessage(msgObj);
+      delivered = true;
+    } catch (err) {
+      console.warn('Firestore contact submit warning:', err);
+    }
 
-      fetch('/api/contact', {
+    try {
+      const apiRes = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(msgObj)
-      }).catch(() => {});
+      });
+      if (apiRes.ok) delivered = true;
+    } catch {
+      // Static deployments have no Express backend; Firestore handles persistence
+    }
 
+    setIsSubmitting(false);
+
+    if (!delivered) {
+      setErrors({
+        submit: lang === 'ka'
+          ? 'შეტყობინების გაგზავნა ვერ მოხერხდა. გთხოვთ სცადოთ თავიდან ან მოგვწეროთ პირდაპირ Instagram-ზე.'
+          : 'Could not send your message right now. Please try again or reach out directly on Instagram.'
+      });
+      return;
+    }
+
+    setFormData({ name: '', phone: '', message: '' });
+    if (navigate) {
+      navigate('/thank-you');
+    } else {
       setSubmitted(true);
-      setFormData({ name: '', phone: '', message: '' });
-      setTimeout(() => setSubmitted(false), 6000);
-    } catch (err) {
-      console.error('Contact submission error:', err);
-      setSubmitted(true);
-    } finally {
-      setIsSubmitting(false);
     }
   };
+
+  const inputBase =
+    'w-full bg-zinc-50 border rounded-xl px-4 py-3 text-sm text-zinc-950 placeholder-zinc-400 focus:outline-none focus:bg-white transition';
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
@@ -160,10 +230,10 @@ export const ContactPage: React.FC<ContactPageProps> = ({ lang }) => {
               </div>
               <div>
                 <p className="font-bold text-zinc-950">
-                  {lang === 'ka' ? 'ონლაინ მაღაზია და მიწოდება' : 'Online Store & Delivery'}
+                  {lang === 'ka' ? 'ონლაინ მაღაზია · თბილისი, საქართველო' : 'Online Store · Tbilisi, Georgia'}
                 </p>
                 <p className="text-zinc-600 text-[11px]">
-                  {lang === 'ka' ? 'სწრაფი მიწოდება თბილისსა და მთელ საქართველოში' : 'Fast delivery across Tbilisi and all Georgia'}
+                  {lang === 'ka' ? 'სწრაფი მიწოდება თბილისში იმავე დღეს და მთელ საქართველოში' : 'Same-day delivery in Tbilisi and nationwide across Georgia'}
                 </p>
               </div>
             </div>
@@ -187,75 +257,87 @@ export const ContactPage: React.FC<ContactPageProps> = ({ lang }) => {
                   ? 'ჩვენი გუნდი დაგიკავშირდებათ უახლოეს დროში. სწრაფი პასუხისთვის მოგვწერეთ Instagram-ზე ან Messenger-ში.'
                   : 'Our team will get back to you shortly. For the fastest response, reach us on Instagram or Messenger.'}
               </p>
-              <div className="flex justify-center gap-2 pt-2">
-                <a
-                  href="https://www.instagram.com/futt_universe/"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="px-4 py-2 rounded-lg bg-zinc-950 hover:bg-zinc-800 text-white font-semibold text-xs inline-flex items-center gap-1.5"
-                >
-                  <Instagram className="w-3.5 h-3.5" />
-                  <span>Instagram</span>
-                </a>
-                <a
-                  href="https://m.me/61590795092247"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="px-4 py-2 rounded-lg bg-white hover:bg-zinc-100 border border-zinc-300 text-zinc-900 font-semibold text-xs inline-flex items-center gap-1.5"
-                >
-                  <MessageCircle className="w-3.5 h-3.5 text-[#007a91]" />
-                  <span>Messenger</span>
-                </a>
-              </div>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+            <form onSubmit={handleSubmit} noValidate className="space-y-4 text-xs">
+              {errors.submit && (
+                <div
+                  role="alert"
+                  className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-800 flex items-start gap-2.5 text-xs leading-relaxed"
+                >
+                  <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                  <span>{errors.submit}</span>
+                </div>
+              )}
+
               <div className="space-y-1.5">
-                <label className="text-[11px] font-semibold text-zinc-600 uppercase tracking-wider block">
+                <label htmlFor="contact-name" className="text-[11px] font-semibold text-zinc-600 uppercase tracking-wider block">
                   {lang === 'ka' ? 'სახელი' : 'Name'}
                 </label>
                 <input
+                  id="contact-name"
                   type="text"
-                  required
+                  autoComplete="name"
+                  aria-invalid={Boolean(errors.name)}
+                  aria-describedby={errors.name ? 'contact-name-err' : undefined}
                   placeholder={lang === 'ka' ? 'თქვენი სახელი...' : 'Your name...'}
                   value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full bg-zinc-50 border border-zinc-300 rounded-xl px-4 py-3 text-sm text-zinc-950 placeholder-zinc-400 focus:outline-none focus:border-zinc-950 focus:bg-white transition"
+                  onChange={(e) => handleFieldChange('name', e.target.value)}
+                  className={`${inputBase} ${errors.name ? 'border-red-500 focus:border-red-600' : 'border-zinc-300 focus:border-zinc-950'}`}
                 />
+                {errors.name && (
+                  <p id="contact-name-err" role="alert" className="text-[11px] font-medium text-red-600">
+                    {errors.name}
+                  </p>
+                )}
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[11px] font-semibold text-zinc-600 uppercase tracking-wider block">
+                <label htmlFor="contact-phone" className="text-[11px] font-semibold text-zinc-600 uppercase tracking-wider block">
                   {lang === 'ka' ? 'Instagram / Facebook ან საკონტაქტო' : 'Social Handle or Contact'}
                 </label>
                 <input
+                  id="contact-phone"
                   type="text"
-                  required
+                  aria-invalid={Boolean(errors.phone)}
+                  aria-describedby={errors.phone ? 'contact-phone-err' : undefined}
                   placeholder={lang === 'ka' ? '@username ან ნომერი' : '@username or phone'}
                   value={formData.phone}
-                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                  className="w-full bg-zinc-50 border border-zinc-300 rounded-xl px-4 py-3 text-sm text-zinc-950 placeholder-zinc-400 focus:outline-none focus:border-zinc-950 focus:bg-white transition"
+                  onChange={(e) => handleFieldChange('phone', e.target.value)}
+                  className={`${inputBase} ${errors.phone ? 'border-red-500 focus:border-red-600' : 'border-zinc-300 focus:border-zinc-950'}`}
                 />
+                {errors.phone && (
+                  <p id="contact-phone-err" role="alert" className="text-[11px] font-medium text-red-600">
+                    {errors.phone}
+                  </p>
+                )}
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[11px] font-semibold text-zinc-600 uppercase tracking-wider block">
+                <label htmlFor="contact-message" className="text-[11px] font-semibold text-zinc-600 uppercase tracking-wider block">
                   {lang === 'ka' ? 'შეტყობინება / სასურველი მაისური' : 'Message'}
                 </label>
                 <textarea
+                  id="contact-message"
                   rows={4}
-                  required
+                  aria-invalid={Boolean(errors.message)}
+                  aria-describedby={errors.message ? 'contact-message-err' : undefined}
                   placeholder={lang === 'ka' ? 'რომელი მოთამაშის ან ნაკრების მაისური გსურთ?' : 'Which jersey are you looking for?'}
                   value={formData.message}
-                  onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                  className="w-full bg-zinc-50 border border-zinc-300 rounded-xl px-4 py-3 text-sm text-zinc-950 placeholder-zinc-400 focus:outline-none focus:border-zinc-950 focus:bg-white transition"
+                  onChange={(e) => handleFieldChange('message', e.target.value)}
+                  className={`${inputBase} ${errors.message ? 'border-red-500 focus:border-red-600' : 'border-zinc-300 focus:border-zinc-950'}`}
                 />
+                {errors.message && (
+                  <p id="contact-message-err" role="alert" className="text-[11px] font-medium text-red-600">
+                    {errors.message}
+                  </p>
+                )}
               </div>
 
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full py-3.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 disabled:opacity-50 text-white font-semibold text-sm flex items-center justify-center gap-2 transition"
+                className="w-full py-3.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 disabled:opacity-50 text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
               >
                 <Send className="w-4 h-4" />
                 <span>

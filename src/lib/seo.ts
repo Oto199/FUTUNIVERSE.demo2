@@ -435,6 +435,82 @@ export function buildSeo(
       };
     }
 
+    // 8b. Privacy Policy (/privacy)
+    if (normalizedPath === '/privacy') {
+      const title =
+        lang === 'ka'
+          ? `კონფიდენციალურობის პოლიტიკა | ${SITE_NAME}`
+          : `Privacy Policy | ${SITE_NAME}`;
+      const description = truncateMetaDescription(
+        lang === 'ka'
+          ? 'FUT Universe-ის კონფიდენციალურობის პოლიტიკა: როგორ მუშავდება საკონტაქტო ფორმის მონაცემები, ბრაუზერის კეში და ანონიმური სტატისტიკა.'
+          : 'FUT Universe Tbilisi privacy policy: how contact form messages, browser cache storage, and privacy-first analytics are handled.'
+      );
+      return {
+        title,
+        description,
+        canonicalUrl,
+        ogType: 'website',
+        image: defaultImage,
+        robots: 'index, follow',
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@type': 'WebPage',
+          name: title,
+          description,
+          url: canonicalUrl
+        }
+      };
+    }
+
+    // 8c. Terms of Service (/terms)
+    if (normalizedPath === '/terms') {
+      const title =
+        lang === 'ka'
+          ? `წესები და პირობები | ${SITE_NAME}`
+          : `Terms & Conditions | ${SITE_NAME}`;
+      const description = truncateMetaDescription(
+        lang === 'ka'
+          ? 'FUT Universe-ის წესები და პირობები: შეკვეთის გაფორმება, იმავე დღის მიწოდება თბილისში, 14–15 დღიანი შეკვეთები და ზომის გადაცვლა.'
+          : 'FUT Universe Tbilisi terms and conditions: ordering, same-day Tbilisi delivery, 14-15 day custom jersey imports, and size exchange policy.'
+      );
+      return {
+        title,
+        description,
+        canonicalUrl,
+        ogType: 'website',
+        image: defaultImage,
+        robots: 'index, follow',
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@type': 'WebPage',
+          name: title,
+          description,
+          url: canonicalUrl
+        }
+      };
+    }
+
+    // 8d. Thank You Page (/thank-you)
+    if (normalizedPath === '/thank-you') {
+      return {
+        title:
+          lang === 'ka'
+            ? `მადლობა შეტყობინებისთვის | ${SITE_NAME}`
+            : `Thank You | ${SITE_NAME}`,
+        description: truncateMetaDescription(
+          lang === 'ka'
+            ? 'თქვენი შეტყობინება მიღებულია. FUT Universe-ის გუნდი მალე დაგიკავშირდებათ.'
+            : 'Your message has been received. The FUT Universe Tbilisi team will respond shortly.'
+        ),
+        canonicalUrl,
+        ogType: 'website',
+        image: defaultImage,
+        robots: 'noindex, nofollow',
+        jsonLd: null
+      };
+    }
+
     // 9. Home Page (/)
     if (normalizedPath === '/') {
       const title =
@@ -488,59 +564,76 @@ export function buildSeo(
       };
     }
 
-    // 10. Shop Page (/shop and fallback routes)
-    const isWc26Only = urlParams.get('wc26') === 'true';
-    const teamParam = urlParams.get('team');
-    const playerParam = urlParams.get('player');
+    // 10. Shop Page (/shop)
+    if (normalizedPath === '/shop') {
+      const isWc26Only = urlParams.get('wc26') === 'true';
+      const teamParam = urlParams.get('team');
+      const playerParam = urlParams.get('player');
 
-    let shopTitle =
-      lang === 'ka'
-        ? `მაისურების კატალოგი | ${SITE_NAME} თბილისი`
-        : `Football Jersey Catalog | ${SITE_NAME} Tbilisi`;
+      let shopTitle =
+        lang === 'ka'
+          ? `მაისურების კატალოგი | ${SITE_NAME} თბილისი`
+          : `Football Jersey Catalog | ${SITE_NAME} Tbilisi`;
 
-    let shopDesc =
-      lang === 'ka'
-        ? 'დაათვალიერეთ ფეხბურთის მაისურების სრული კატალოგი: ნაკრებები, კლუბები, რეტრო და ექსკლუზიური მოდელები ადგილზე თბილისში ან შეკვეთით.'
-        : 'Browse the full catalog of football jerseys, World Cup 2026 kits, retro classics, and player editions in Tbilisi or by order.';
+      let shopDesc =
+        lang === 'ka'
+          ? 'დაათვალიერეთ ფეხბურთის მაისურების სრული კატალოგი: ნაკრებები, კლუბები, რეტრო და ექსკლუზიური მოდელები ადგილზე თბილისში ან შეკვეთით.'
+          : 'Browse the full catalog of football jerseys, World Cup 2026 kits, retro classics, and player editions in Tbilisi or by order.';
 
-    if (isWc26Only) {
-      shopTitle =
-        lang === 'ka'
-          ? `WC26 ნაკრებების მაისურები | ${SITE_NAME}`
-          : `WC26 National Team Jerseys | ${SITE_NAME}`;
-      shopDesc =
-        lang === 'ka'
-          ? '2026 წლის მსოფლიო ჩემპიონატის ეროვნული ნაკრებების მაისურები FUT Universe-ის კატალოგში.'
-          : 'Explore 2026 World Cup national team jerseys and player editions in the FUT Universe Tbilisi catalog.';
-    } else if (teamParam && teamParam !== 'all') {
-      const matchedTeam = teams.find(t => t.slug === teamParam);
-      const tName = lang === 'ka' ? matchedTeam?.nameKa || teamParam : matchedTeam?.nameEn || teamParam;
-      shopTitle =
-        lang === 'ka'
-          ? `${tName} — მაისურების კატალოგი | ${SITE_NAME}`
-          : `${tName} Jerseys Catalog | ${SITE_NAME}`;
-    } else if (playerParam && playerParam !== 'all') {
-      const matchedPlayer = players.find(p => p.slug === playerParam);
-      const pName = lang === 'ka' ? matchedPlayer?.nameKa || playerParam : matchedPlayer?.nameEn || playerParam;
-      shopTitle =
-        lang === 'ka'
-          ? `${pName} — მაისურების კატალოგი | ${SITE_NAME}`
-          : `${pName} Jerseys Catalog | ${SITE_NAME}`;
+      if (isWc26Only) {
+        shopTitle =
+          lang === 'ka'
+            ? `WC26 ნაკრებების მაისურები | ${SITE_NAME}`
+            : `WC26 National Team Jerseys | ${SITE_NAME}`;
+        shopDesc =
+          lang === 'ka'
+            ? '2026 წლის მსოფლიო ჩემპიონატის ეროვნული ნაკრებების მაისურები FUT Universe-ის კატალოგში.'
+            : 'Explore 2026 World Cup national team jerseys and player editions in the FUT Universe Tbilisi catalog.';
+      } else if (teamParam && teamParam !== 'all') {
+        const matchedTeam = teams.find(t => t.slug === teamParam);
+        const tName = lang === 'ka' ? matchedTeam?.nameKa || teamParam : matchedTeam?.nameEn || teamParam;
+        shopTitle =
+          lang === 'ka'
+            ? `${tName} — მაისურების კატალოგი | ${SITE_NAME}`
+            : `${tName} Jerseys Catalog | ${SITE_NAME}`;
+      } else if (playerParam && playerParam !== 'all') {
+        const matchedPlayer = players.find(p => p.slug === playerParam);
+        const pName = lang === 'ka' ? matchedPlayer?.nameKa || playerParam : matchedPlayer?.nameEn || playerParam;
+        shopTitle =
+          lang === 'ka'
+            ? `${pName} — მაისურების კატალოგი | ${SITE_NAME}`
+            : `${pName} Jerseys Catalog | ${SITE_NAME}`;
+      }
+
+      return {
+        title: shopTitle,
+        description: truncateMetaDescription(shopDesc),
+        canonicalUrl,
+        ogType: 'website',
+        image: defaultImage,
+        robots: 'index, follow',
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@type': 'CollectionPage',
+          name: shopTitle,
+          description: truncateMetaDescription(shopDesc),
+          url: canonicalUrl
+        }
+      };
     }
 
+    // 11. Not Found (404)
     return {
-      title: shopTitle,
-      description: truncateMetaDescription(shopDesc),
+      title: lang === 'ka' ? `გვერდი ვერ მოიძებნა (404) | ${SITE_NAME}` : `Page Not Found (404) | ${SITE_NAME}`,
+      description: truncateMetaDescription(
+        lang === 'ka'
+          ? 'მოთხოვნილი გვერდი ვერ მოიძებნა. დაათვალიერეთ FUT Universe-ის საფეხბურთო მაისურების კატალოგი.'
+          : 'The requested page could not be found. Browse the FUT Universe football jersey catalog.'
+      ),
       canonicalUrl,
       ogType: 'website',
       image: defaultImage,
-      robots: 'index, follow',
-      jsonLd: {
-        '@context': 'https://schema.org',
-        '@type': 'CollectionPage',
-        name: shopTitle,
-        description: truncateMetaDescription(shopDesc),
-        url: canonicalUrl
-      }
+      robots: 'noindex, nofollow',
+      jsonLd: null
     };
 }

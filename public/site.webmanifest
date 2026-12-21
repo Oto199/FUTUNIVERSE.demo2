@@ -1,0 +1,23 @@
+{
+  "name": "FUT Universe Tbilisi",
+  "short_name": "FUT Universe",
+  "description": "Football jersey library and archive in Tbilisi, Georgia — World Cup 2026, club, and retro classics.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fcfcfd",
+  "theme_color": "#06070a",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -218,7 +218,9 @@ export const MobileSaleShowcase: React.FC<MobileSaleShowcaseProps> = ({
             >
               <img
                 src={sanitizeImageUrl(prod.imageFront)}
-                alt=""
+                alt={lang === 'ka' ? prod.titleKa : prod.titleEn}
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover"
                 onError={handleImageError}
               />
